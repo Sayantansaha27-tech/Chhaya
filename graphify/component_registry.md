@@ -1580,3 +1580,9 @@ Planned future UI work should extend the command center rather than resurrect th
 - Status: Implemented 2026-06-02 (DEC-111)
 - File: `business_systems/procurementops/backend/app/auth_roles.py`
 - Purpose: Defines ProcurementOps roles (requester, budget_owner, procurement_officer, risk_approver, admin) and a `require_role` FastAPI dependency enforcing segregation of duties on SoD-critical routes (vendor approve/block/review, approvals approve/reject, budget reserve, PO submit/approve + governed variants, PO create-attempts, admin state ops, registration). No-op when the auth gate is disabled.
+
+### LiveScenarioSuite
+
+- Status: Implemented 2026-06-02
+- File: `scripts/run_scenario_suite.py` (Makefile `scenario-suite`)
+- Purpose: Repeatable live scenario suite over the audited surfaces against the running services (real MongoDB + Gemini + governance + auth/RBAC). 8 scenario groups / 18 checks: authentication, governance decisions (safe allow / unsafe block), the closed PO-commit side door, the remediation loop, idempotency (budget no-double-debit, PO double-approve guard), input validation (404 / 4xx), RBAC segregation of duties (role keys from `CHHAYA_API_KEYS`), and the read-only Gemini grounded explanation. Exits non-zero on any failure; RBAC scenarios skip (not fail) when role keys are absent.

@@ -58,6 +58,13 @@ The dev team flagged process drift: PRD 30.1 (fast path + Mongo/index/status opt
   - Fast Mongo E2E (`--fast-hackathon` + verify flags): 17/17 PASS.
   - Live Gemini: `/intelligence/health` live_ready; similar-cases retrieved (3); explain-case `generated`, no warnings, grounded on 3 cases; artifact persisted to `agent_memory_intelligence_artifacts`.
 
+## Post-Phase-31 Hardening (2026-06-02)
+
+- Governance-coverage audit (all 48 mutating endpoints): commit points fully governed, no ungoverned path. Residual = segregation of duties (Q34).
+- Input/idempotency: budget-reservation idempotency (no double-debit); unknown requisition -> 404. Remediation apply-all already idempotent.
+- RBAC / segregation of duties (DEC-111, resolves Q34): role-mapped API keys + `require_role` on SoD-critical routes (requester/budget_owner/procurement_officer/risk_approver/admin). 6 RBAC tests + live.
+- Live scenario suite: `scripts/run_scenario_suite.py` (`make scenario-suite`) — 18 checks over the audited surfaces, 18/18 green.
+
 ## Next Session
 
-Governance-coverage audit on remaining commit points (vendor/approvals/budget/PR/PO-cancel), input validation + idempotency hardening, and local scenario testing. Close out PRD 30.1 optimization scope (Open Questions Q32). Lower priority: rate limiting, gating sensitive reads, Cloud Run deployment + demo video.
+Close out PRD 30.1 optimization scope (Open Questions Q32, incl. the fast-E2E persistence check that needs full-path data). RBAC refinements (per-approval-type roles, same-identity-approval prevention). Lower priority: rate limiting, gating sensitive reads, Cloud Run deployment + demo video.

@@ -109,9 +109,14 @@ curl -s -X POST localhost:8000/intelligence/explain-case  -H 'Content-Type: appl
 
 ```bash
 make backend-test          # 211 tests
-make procurementops-test   # 111 tests
+make procurementops-test   # 119 tests (incl. RBAC)
 make boundary-check        # one-way boundary validation
 cd frontend && npm test    # 16 component/render tests
+
+# Live, end-to-end scenario suite (needs the servers running) — 18 checks across
+# auth, governance, the closed side door, remediation, idempotency, input validation,
+# RBAC segregation of duties, and the Gemini grounded explanation:
+make scenario-suite
 ```
 
 ## Notes / constraints honoured

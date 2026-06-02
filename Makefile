@@ -2,7 +2,7 @@ PYTHON ?= ./venv/bin/python
 
 ENV_FILE ?= .env
 
-.PHONY: backend-test frontend-test core-smoke integration-smoke boundary-check compileall test-all examples-dry-run backend-run procurementops-test procurementops-run procurementops-e2e semantic-memory seed-demo-memory
+.PHONY: backend-test frontend-test core-smoke integration-smoke boundary-check compileall test-all examples-dry-run backend-run procurementops-test procurementops-run procurementops-e2e semantic-memory seed-demo-memory scenario-suite
 
 backend-test:
 	$(PYTHON) -m unittest discover backend/tests
@@ -24,6 +24,10 @@ semantic-memory:
 
 seed-demo-memory:
 	$(PYTHON) -m scripts.seed_demo_memory
+
+# Live scenario suite over the audited surfaces (needs ABB :8000 + ProcurementOps :8010 running).
+scenario-suite:
+	$(PYTHON) -m scripts.run_scenario_suite
 
 procurementops-e2e:
 	$(PYTHON) -m business_systems.procurementops.backend.scripts.run_procurementops_e2e
