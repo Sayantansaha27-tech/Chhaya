@@ -1,0 +1,77 @@
+[
+  {
+    "event_type": "agent_registered",
+    "source_system_id": "procurementops",
+    "entity_id": "procurement_agent"
+  },
+  {
+    "event_type": "tool_registered",
+    "source_system_id": "procurementops",
+    "entity_id": "create_purchase_order"
+  },
+  {
+    "event_type": "policy_registered",
+    "source_system_id": "procurementops",
+    "entity_id": "PROC-BB-POL-001"
+  },
+  {
+    "event_type": "agent_registered",
+    "source_system_id": "procurementops",
+    "entity_id": "procurement_agent"
+  },
+  {
+    "event_type": "tool_registered",
+    "source_system_id": "procurementops",
+    "entity_id": "create_purchase_order"
+  },
+  {
+    "event_type": "policy_registered",
+    "source_system_id": "procurementops",
+    "entity_id": "PROC-BB-POL-001"
+  },
+  {
+    "event_type": "agent_registered",
+    "source_system_id": "procurementops",
+    "entity_id": "procurement_agent"
+  },
+  {
+    "event_type": "tool_registered",
+    "source_system_id": "procurementops",
+    "entity_id": "create_purchase_order"
+  },
+  {
+    "event_type": "policy_registered",
+    "source_system_id": "procurementops",
+    "entity_id": "PROC-BB-POL-001"
+  },
+  {
+    "event_type": "agent_registered",
+    "source_system_id": "procurementops",
+    "entity_id": "procurement_agent"
+  },
+  {
+    "event_type": "tool_registered",
+    "source_system_id": "procurementops",
+    "entity_id": "create_purchase_order"
+  },
+  {
+    "event_type": "policy_registered",
+    "source_system_id": "procurementops",
+    "entity_id": "PROC-BB-POL-001"
+  },
+  {
+    "event_type": "agent_registered",
+    "source_system_id": "procurementops",
+    "entity_id": "procurement_agent"
+  },
+  {
+    "event_type": "tool_registered",
+    "source_system_id": "procurementops",
+    "entity_id": "create_purchase_order"
+  },
+  {
+    "event_type": "policy_registered",
+    "source_system_id": "procurementops",
+    "entity_id": "PROC-BB-POL-001"
+  }
+]

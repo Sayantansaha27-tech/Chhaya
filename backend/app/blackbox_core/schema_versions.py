@@ -1,0 +1,13 @@
+"""Schema version constants for public Agent BlackBox artifacts."""
+
+CORE_GOVERNANCE_PACKAGE_SCHEMA_VERSION = "core_governance_package.v1"
+GENERIC_TOOL_ATTEMPT_SCHEMA_VERSION = "generic_tool_attempt.v1"
+GOVERNANCE_DECISION_SCHEMA_VERSION = "governance_decision.v1"
+EVIDENCE_SUMMARY_SCHEMA_VERSION = "evidence_summary.v1"
+REGISTRY_SCHEMA_VERSION = "registry.v1"
+INTEGRATION_REQUEST_SCHEMA_VERSION = "guardrail_evaluation_request.v1"
+INTEGRATION_RESPONSE_SCHEMA_VERSION = "guardrail_evaluation_response.v1"
+EXTERNAL_AGENT_REGISTRATION_SCHEMA_VERSION = "external_agent_registration.v1"
+EXTERNAL_TOOL_REGISTRATION_SCHEMA_VERSION = "external_tool_registration.v1"
+EXTERNAL_POLICY_REGISTRATION_SCHEMA_VERSION = "external_policy_registration.v1"
+EXTERNAL_REGISTRY_STATUS_SCHEMA_VERSION = "external_registry_status.v1"

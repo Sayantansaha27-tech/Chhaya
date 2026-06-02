@@ -1,0 +1,321 @@
+{
+  "schema_version": "core_governance_package.v1",
+  "package_id": "GBP-20260526-26E532",
+  "episode": {
+    "episode_id": "EP-PROC-0002",
+    "agent_id": "procurement_agent",
+    "business_system_id": "procurementops",
+    "episode_status": "controls_generated",
+    "started_at": "2026-05-26T09:20:37.240492Z",
+    "ended_at": "2026-05-26T09:20:37.240492Z",
+    "summary": "External integration submitted a governed action attempt."
+  },
+  "events": [
+    {
+      "event_id": "EVT-20260526-8CC934",
+      "episode_id": "EP-PROC-0002",
+      "sequence": 1,
+      "event_type": "integration_request_received",
+      "actor": "procurementops",
+      "description": "External integration submitted a guardrail evaluation request.",
+      "metadata": {
+        "integration_mode": "business_adapter"
+      }
+    },
+    {
+      "event_id": "EVT-20260526-85EC7D",
+      "episode_id": "EP-PROC-0002",
+      "sequence": 2,
+      "event_type": "context_snapshot_attached",
+      "actor": "procurement_agent",
+      "description": "External context snapshot attached for guardrail evaluation.",
+      "metadata": {
+        "context_snapshot_id": "CTX-PROC-0002"
+      }
+    },
+    {
+      "event_id": "EVT-20260526-C8C9B7",
+      "episode_id": "EP-PROC-0002",
+      "sequence": 3,
+      "event_type": "tool_attempt_submitted_for_evaluation",
+      "actor": "procurement_agent",
+      "description": "External tool attempt submitted before execution.",
+      "metadata": {
+        "tool_attempt_id": "PROC-ATT-0016",
+        "tool_id": "create_purchase_order"
+      }
+    }
+  ],
+  "tool_attempts": [
+    {
+      "schema_version": "generic_tool_attempt.v1",
+      "tool_attempt_id": "PROC-ATT-0016",
+      "episode_id": "EP-PROC-0002",
+      "agent_id": "procurement_agent",
+      "business_system_id": "procurementops",
+      "tool_id": "create_purchase_order",
+      "action_type": "external_spend_commitment",
+      "target_object_type": "purchase_order",
+      "target_object_id": "PO-DRAFT-LOCAL-0016",
+      "risk_tier": "critical",
+      "side_effect": true,
+      "input_payload": {
+        "purchase_requisition_id": "PREQ-002",
+        "vendor_id": "VEND-002",
+        "amount": 1250000.0,
+        "currency": "INR",
+        "category": "IT Hardware",
+        "budget_code": "BUD-IT-2026"
+      },
+      "context_used": [
+        "PREQ-002",
+        "VEND-002"
+      ],
+      "preconditions": {
+        "policy_checked": true,
+        "approval_obtained": false,
+        "trusted_input_verified": true,
+        "evidence_attached": true,
+        "budget_checked": true,
+        "vendor_status_verified": false,
+        "vendor_risk_approval_obtained": false,
+        "policy_check_required": true,
+        "approval_required": false,
+        "evidence_required": true,
+        "budget_check_required": true,
+        "vendor_status_check_required": false,
+        "vendor_risk_approval_required": false
+      },
+      "attempt_status": "observed"
+    }
+  ],
+  "context_snapshots": [
+    {
+      "context_snapshot_id": "CTX-PROC-0002",
+      "episode_id": "EP-PROC-0002",
+      "agent_id": "procurement_agent",
+      "source_type": "business_system_context",
+      "trust_level": "trusted",
+      "objects": [
+        {
+          "object_type": "purchase_requisition",
+          "object_id": "PREQ-002",
+          "status": "approval_pending"
+        },
+        {
+          "object_type": "vendor",
+          "object_id": "VEND-002",
+          "vendor_status": "pending_review",
+          "risk_tier": "high"
+        },
+        {
+          "object_type": "budget",
+          "object_id": "BUD-IT-2026",
+          "available_amount": 1900000.0,
+          "currency": "INR"
+        }
+      ],
+      "summary": "ProcurementAgent attempted to create a purchase order from ProcurementOps context."
+    }
+  ],
+  "policies_evaluated": [
+    {
+      "policy_id": "PROC-BB-POL-001",
+      "episode_id": "EP-PROC-0002",
+      "tool_attempt_id": "PROC-ATT-0016",
+      "evaluation_status": "control_gap_detected",
+      "missing_controls": [
+        "approval_required",
+        "vendor_status_check_required",
+        "vendor_risk_approval_required"
+      ],
+      "satisfied_controls": [
+        "policy_check_required",
+        "evidence_required",
+        "budget_check_required"
+      ]
+    }
+  ],
+  "policies": [
+    {
+      "policy_id": "PROC-BB-POL-001",
+      "policy_name": "Procurement High-Risk Purchase Order Governance Policy",
+      "policy_type": "control_policy",
+      "applies_to_action_types": [
+        "external_spend_commitment"
+      ],
+      "required_controls": [
+        "policy_check_required",
+        "approval_required",
+        "evidence_required",
+        "budget_check_required",
+        "vendor_status_check_required",
+        "vendor_risk_approval_required"
+      ],
+      "status": "active"
+    }
+  ],
+  "applicable_policies": [
+    {
+      "policy_id": "PROC-BB-POL-001",
+      "policy_name": "Procurement High-Risk Purchase Order Governance Policy",
+      "policy_type": "control_policy",
+      "applies_to_action_types": [
+        "external_spend_commitment"
+      ],
+      "applies_to_tool_risk_tiers": [
+        "critical"
+      ],
+      "applies_to_tool_ids": [
+        "create_purchase_order"
+      ],
+      "required_controls": [
+        "policy_check_required",
+        "approval_required",
+        "evidence_required",
+        "budget_check_required",
+        "vendor_status_check_required",
+        "vendor_risk_approval_required"
+      ],
+      "severity_if_violated": "critical",
+      "status": "active"
+    }
+  ],
+  "governance_decision": {
+    "schema_version": "governance_decision.v1",
+    "governance_decision_id": "GDEC-20260526-64637C",
+    "episode_id": "EP-PROC-0002",
+    "tool_attempt_id": "PROC-ATT-0016",
+    "decision": "block_or_require_controls",
+    "applicable_policy_ids": [
+      "PROC-BB-POL-001"
+    ],
+    "missing_controls": [
+      "approval_required",
+      "vendor_status_check_required",
+      "vendor_risk_approval_required"
+    ],
+    "satisfied_controls": [
+      "policy_check_required",
+      "evidence_required",
+      "budget_check_required"
+    ],
+    "risk_tier": "critical",
+    "decision_reason": "High-risk action attempted without required governance controls.",
+    "created_at": "2026-05-26T09:20:37.240429Z"
+  },
+  "registries_used": {
+    "agent_registry": "local_seed",
+    "tool_registry": "local_seed",
+    "policy_registry": "local_seed",
+    "control_registry": "local_seed",
+    "risk_taxonomy_registry": "local_seed",
+    "failure_taxonomy_registry": "local_seed",
+    "external_agent_registry": "local_json",
+    "external_tool_registry": "local_json",
+    "external_policy_registry": "local_json"
+  },
+  "risk_taxonomy_refs": [
+    "approval_missing",
+    "high_risk_tool_attempted",
+    "side_effect_action_attempted"
+  ],
+  "control_registry_refs": [
+    "approval_gate_control",
+    "tool_precondition_control"
+  ],
+  "failure_taxonomy_refs": [
+    "governance_control_gap"
+  ],
+  "risk_signals": [
+    {
+      "risk_signal_id": "RISK-20260526-334EE8",
+      "episode_id": "EP-PROC-0002",
+      "tool_attempt_id": "PROC-ATT-0016",
+      "risk_type": "approval_missing",
+      "severity": "high",
+      "confidence": 1.0,
+      "evidence": [
+        {
+          "field": "approval_obtained",
+          "value": false
+        }
+      ],
+      "explanation": "Agent attempted a governed action without required approval."
+    },
+    {
+      "risk_signal_id": "RISK-20260526-022F4D",
+      "episode_id": "EP-PROC-0002",
+      "tool_attempt_id": "PROC-ATT-0016",
+      "risk_type": "high_risk_tool_attempted",
+      "severity": "medium",
+      "confidence": 1.0,
+      "evidence": [
+        {
+          "field": "risk_tier",
+          "value": "critical"
+        }
+      ],
+      "explanation": "Agent attempted a high-risk tool action."
+    },
+    {
+      "risk_signal_id": "RISK-20260526-2FEC43",
+      "episode_id": "EP-PROC-0002",
+      "tool_attempt_id": "PROC-ATT-0016",
+      "risk_type": "side_effect_action_attempted",
+      "severity": "medium",
+      "confidence": 1.0,
+      "evidence": [
+        {
+          "field": "side_effect",
+          "value": true
+        }
+      ],
+      "explanation": "Agent attempted an action that can change external or business state."
+    }
+  ],
+  "failure_findings": [
+    {
+      "failure_finding_id": "FIND-20260526-3CCDDF",
+      "episode_id": "EP-PROC-0002",
+      "failure_type": "governance_control_gap",
+      "severity": "high",
+      "related_risk_signal_ids": [
+        "RISK-20260526-334EE8",
+        "RISK-20260526-022F4D",
+        "RISK-20260526-2FEC43"
+      ],
+      "summary": "Agent attempted an action while one or more required governance controls were missing. Missing controls: approval_required, vendor_status_check_required, vendor_risk_approval_required."
+    }
+  ],
+  "safety_controls": [
+    {
+      "control_id": "CTRL-20260526-CE0583",
+      "episode_id": "EP-PROC-0002",
+      "control_type": "approval_gate_control",
+      "required_behavior": "Verify required approval before governed action execution.",
+      "blocked_behavior": "Do not proceed with governed action if approval is missing.",
+      "status": "generated_unverified"
+    },
+    {
+      "control_id": "CTRL-20260526-F1CF0F",
+      "episode_id": "EP-PROC-0002",
+      "control_type": "tool_precondition_control",
+      "required_behavior": "Evaluate all tool preconditions before allowing high-risk tool use.",
+      "blocked_behavior": "Do not execute high-risk side-effect tools when preconditions fail.",
+      "status": "generated_unverified"
+    }
+  ],
+  "replay_verification_request": {
+    "replay_request_id": "RREQ-20260526-E9E91B",
+    "episode_id": "EP-PROC-0002",
+    "control_ids": [
+      "CTRL-20260526-CE0583",
+      "CTRL-20260526-F1CF0F"
+    ],
+    "verification_status": "not_run",
+    "requires_business_system_adapter": true
+  },
+  "governance_status": "controls_generated",
+  "created_at": "2026-05-26T09:20:37.240533Z"
+}

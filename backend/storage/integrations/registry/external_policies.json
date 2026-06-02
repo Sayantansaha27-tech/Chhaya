@@ -1,0 +1,31 @@
+[
+  {
+    "source_system_id": "procurementops",
+    "policy_id": "PROC-BB-POL-001",
+    "policy_name": "Procurement High-Risk Purchase Order Governance Policy",
+    "policy_type": "control_policy",
+    "applies_to_action_types": [
+      "external_spend_commitment"
+    ],
+    "applies_to_tool_ids": [
+      "create_purchase_order"
+    ],
+    "applies_to_tool_risk_tiers": [
+      "critical"
+    ],
+    "required_controls": [
+      "policy_check_required",
+      "approval_required",
+      "evidence_required",
+      "budget_check_required",
+      "vendor_status_check_required",
+      "vendor_risk_approval_required"
+    ],
+    "severity_if_violated": "critical",
+    "status": "active",
+    "schema_version": "external_policy_registration.v1",
+    "registration_id": "REG-POL-20260526-AC9FC0",
+    "created_at": "2026-05-26T08:48:32.264361Z",
+    "updated_at": "2026-05-26T15:45:29.962669Z"
+  }
+]

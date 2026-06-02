@@ -1,0 +1,21 @@
+[
+  {
+    "source_system_id": "procurementops",
+    "agent_id": "procurement_agent",
+    "agent_name": "ProcurementAgent",
+    "agent_type": "local_procurement_workflow_agent",
+    "owner": "procurementops",
+    "risk_tier": "high",
+    "allowed_tool_scopes": [
+      "read",
+      "write_request",
+      "approval_workflow",
+      "side_effect_action"
+    ],
+    "status": "active",
+    "schema_version": "external_agent_registration.v1",
+    "registration_id": "REG-AGENT-20260526-F77290",
+    "created_at": "2026-05-26T08:48:32.234928Z",
+    "updated_at": "2026-05-26T15:45:29.917916Z"
+  }
+]

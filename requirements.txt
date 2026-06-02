@@ -1,0 +1,7 @@
+pymongo>=4.17
+google-genai>=1.75
+python-dotenv>=1.2
+certifi>=2024.0
+fastapi>=0.115
+uvicorn>=0.35
+httpx>=0.28

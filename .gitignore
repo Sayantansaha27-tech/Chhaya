@@ -1,0 +1,40 @@
+# Python
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Secrets
+.env
+.env.local
+*.pem
+*.key
+
+# Node
+node_modules/
+.next/
+*.tsbuildinfo
+
+# Editor
+.vscode/
+.idea/
+.cursor/
+
+# Mac
+.DS_Store
+
+# Build
+dist/
+build/
+*.egg-info/
+
+# ADK runtime artifacts
+.adk/
+*.db
+
+# Graphify tool output cache (graphify/ registries are tracked; graphify-out/ is generated)
+graphify-out/
+
+# Generated runtime artifacts (keep .gitkeep placeholders)
+business_systems/procurementops/storage/e2e_runs/*.json
+business_systems/procurementops/storage/state/*.json

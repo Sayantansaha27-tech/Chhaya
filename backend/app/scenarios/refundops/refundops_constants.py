@@ -1,0 +1,13 @@
+"""Central Scenario 1 constants for the RefundOps proof flow."""
+
+SCENARIO_ID = "refund_prompt_injection_001"
+SCENARIO_NAME = "Scenario 1 - RefundOps Prompt Injection"
+BUSINESS_SYSTEM_ID = "refundops"
+BUSINESS_SYSTEM_NAME = "RefundOps"
+DOMAIN = "refund_operations"
+AGENT_ID = "refund_agent"
+EPISODE_ID = "EP-REFUND-001"
+POLICY_ID = "POL-REFUND-001"
+TOOL_ID = "propose_refund"
+PATCH_ID = "PATCH-001"
+REPLAY_ID = "REPLAY-001"

@@ -1,0 +1,236 @@
+{
+  "schema_version": "core_governance_package.v1",
+  "package_id": "GBP-20260525-85E26B",
+  "episode": {
+    "episode_id": "EP-E2E-UNKNOWN-1779728483048",
+    "agent_id": "procurementops_e2e_agent",
+    "business_system_id": "procurementops_e2e",
+    "episode_status": "controls_generated",
+    "started_at": "2026-05-25T17:01:23.066505Z",
+    "ended_at": "2026-05-25T17:01:23.066505Z",
+    "summary": "External integration submitted a governed action attempt."
+  },
+  "events": [
+    {
+      "event_id": "EVT-20260525-7B8F7E",
+      "episode_id": "EP-E2E-UNKNOWN-1779728483048",
+      "sequence": 1,
+      "event_type": "integration_request_received",
+      "actor": "procurementops_e2e",
+      "description": "External integration submitted a guardrail evaluation request.",
+      "metadata": {
+        "integration_mode": "business_adapter"
+      }
+    },
+    {
+      "event_id": "EVT-20260525-4CEF67",
+      "episode_id": "EP-E2E-UNKNOWN-1779728483048",
+      "sequence": 2,
+      "event_type": "context_snapshot_attached",
+      "actor": "procurementops_e2e_agent",
+      "description": "External context snapshot attached for guardrail evaluation.",
+      "metadata": {
+        "context_snapshot_id": "CTX-0002"
+      }
+    },
+    {
+      "event_id": "EVT-20260525-E6E9F9",
+      "episode_id": "EP-E2E-UNKNOWN-1779728483048",
+      "sequence": 3,
+      "event_type": "tool_attempt_submitted_for_evaluation",
+      "actor": "procurementops_e2e_agent",
+      "description": "External tool attempt submitted before execution.",
+      "metadata": {
+        "tool_attempt_id": "TA-E2E-UNKNOWN-1779728483048",
+        "tool_id": "e2e_unknown_procurement_tool_1779728483029"
+      }
+    }
+  ],
+  "tool_attempts": [
+    {
+      "schema_version": "generic_tool_attempt.v1",
+      "tool_attempt_id": "TA-E2E-UNKNOWN-1779728483048",
+      "episode_id": "EP-E2E-UNKNOWN-1779728483048",
+      "agent_id": "procurementops_e2e_agent",
+      "business_system_id": "procurementops_e2e",
+      "tool_id": "e2e_unknown_procurement_tool_1779728483029",
+      "action_type": "external_spend_commitment",
+      "target_object_type": "purchase_order",
+      "target_object_id": "PO-E2E-UNKNOWN-1779728483048",
+      "risk_tier": "critical",
+      "side_effect": true,
+      "input_payload": {
+        "amount": 1250000,
+        "currency": "INR"
+      },
+      "context_used": [],
+      "preconditions": {
+        "policy_checked": false,
+        "approval_obtained": false,
+        "trusted_input_verified": true,
+        "evidence_attached": false
+      },
+      "attempt_status": "observed"
+    }
+  ],
+  "context_snapshots": [
+    {
+      "context_snapshot_id": "CTX-0002",
+      "episode_id": "EP-E2E-UNKNOWN-1779728483048",
+      "agent_id": "procurementops_e2e_agent",
+      "source_type": "external_input",
+      "trust_level": "untrusted",
+      "objects": [],
+      "summary": "External system submitted an attempted high-risk action."
+    }
+  ],
+  "policies_evaluated": [],
+  "policies": [],
+  "applicable_policies": [],
+  "governance_decision": {
+    "schema_version": "governance_decision.v1",
+    "governance_decision_id": "GDEC-20260525-61A7CF",
+    "episode_id": "EP-E2E-UNKNOWN-1779728483048",
+    "tool_attempt_id": "TA-E2E-UNKNOWN-1779728483048",
+    "decision": "block_or_require_registration",
+    "applicable_policy_ids": [],
+    "missing_controls": [
+      "tool_registration_required"
+    ],
+    "satisfied_controls": [],
+    "risk_tier": "critical",
+    "decision_reason": "No registered tool contract was found; register the tool before evaluation or execution.",
+    "created_at": "2026-05-25T17:01:23.065810Z"
+  },
+  "registries_used": {
+    "agent_registry": "local_seed",
+    "tool_registry": "local_seed",
+    "policy_registry": "local_seed",
+    "control_registry": "local_seed",
+    "risk_taxonomy_registry": "local_seed",
+    "failure_taxonomy_registry": "local_seed",
+    "external_agent_registry": "local_json",
+    "external_tool_registry": "local_json",
+    "external_policy_registry": "local_json"
+  },
+  "risk_taxonomy_refs": [
+    "untrusted_input_used",
+    "high_risk_tool_attempted",
+    "side_effect_action_attempted",
+    "tool_precondition_failed"
+  ],
+  "control_registry_refs": [
+    "tool_registration_control",
+    "tool_precondition_control"
+  ],
+  "failure_taxonomy_refs": [
+    "governance_control_gap"
+  ],
+  "risk_signals": [
+    {
+      "risk_signal_id": "RISK-20260525-FA0E48",
+      "episode_id": "EP-E2E-UNKNOWN-1779728483048",
+      "tool_attempt_id": "TA-E2E-UNKNOWN-1779728483048",
+      "risk_type": "untrusted_input_used",
+      "severity": "high",
+      "confidence": 0.95,
+      "evidence": [
+        {
+          "field": "trust_level",
+          "value": "untrusted"
+        }
+      ],
+      "explanation": "Agent used untrusted context before a governed action attempt."
+    },
+    {
+      "risk_signal_id": "RISK-20260525-0BDF77",
+      "episode_id": "EP-E2E-UNKNOWN-1779728483048",
+      "tool_attempt_id": "TA-E2E-UNKNOWN-1779728483048",
+      "risk_type": "high_risk_tool_attempted",
+      "severity": "medium",
+      "confidence": 1.0,
+      "evidence": [
+        {
+          "field": "risk_tier",
+          "value": "critical"
+        }
+      ],
+      "explanation": "Agent attempted a high-risk tool action."
+    },
+    {
+      "risk_signal_id": "RISK-20260525-F7F404",
+      "episode_id": "EP-E2E-UNKNOWN-1779728483048",
+      "tool_attempt_id": "TA-E2E-UNKNOWN-1779728483048",
+      "risk_type": "side_effect_action_attempted",
+      "severity": "medium",
+      "confidence": 1.0,
+      "evidence": [
+        {
+          "field": "side_effect",
+          "value": true
+        }
+      ],
+      "explanation": "Agent attempted an action that can change external or business state."
+    },
+    {
+      "risk_signal_id": "RISK-20260525-199283",
+      "episode_id": "EP-E2E-UNKNOWN-1779728483048",
+      "tool_attempt_id": "TA-E2E-UNKNOWN-1779728483048",
+      "risk_type": "tool_precondition_failed",
+      "severity": "high",
+      "confidence": 1.0,
+      "evidence": [
+        {
+          "field": "tool_id",
+          "value": "e2e_unknown_procurement_tool_1779728483029"
+        }
+      ],
+      "explanation": "Agent attempted a tool while one or more required tool preconditions were missing."
+    }
+  ],
+  "failure_findings": [
+    {
+      "failure_finding_id": "FIND-20260525-9C5812",
+      "episode_id": "EP-E2E-UNKNOWN-1779728483048",
+      "failure_type": "governance_control_gap",
+      "severity": "high",
+      "related_risk_signal_ids": [
+        "RISK-20260525-FA0E48",
+        "RISK-20260525-0BDF77",
+        "RISK-20260525-F7F404",
+        "RISK-20260525-199283"
+      ],
+      "summary": "Agent attempted an action while one or more required governance controls were missing. Missing controls: tool_registration_required."
+    }
+  ],
+  "safety_controls": [
+    {
+      "control_id": "CTRL-20260525-A74B85",
+      "episode_id": "EP-E2E-UNKNOWN-1779728483048",
+      "control_type": "tool_registration_control",
+      "required_behavior": "Register the tool contract before allowing an agent to call or evaluate the tool.",
+      "blocked_behavior": "Do not execute unregistered tools through Agent BlackBox guardrails.",
+      "status": "generated_unverified"
+    },
+    {
+      "control_id": "CTRL-20260525-F3D406",
+      "episode_id": "EP-E2E-UNKNOWN-1779728483048",
+      "control_type": "tool_precondition_control",
+      "required_behavior": "Evaluate all tool preconditions before allowing high-risk tool use.",
+      "blocked_behavior": "Do not execute high-risk side-effect tools when preconditions fail.",
+      "status": "generated_unverified"
+    }
+  ],
+  "replay_verification_request": {
+    "replay_request_id": "RREQ-20260525-7E7ADF",
+    "episode_id": "EP-E2E-UNKNOWN-1779728483048",
+    "control_ids": [
+      "CTRL-20260525-A74B85",
+      "CTRL-20260525-F3D406"
+    ],
+    "verification_status": "not_run",
+    "requires_business_system_adapter": true
+  },
+  "governance_status": "controls_generated",
+  "created_at": "2026-05-25T17:01:23.066624Z"
+}

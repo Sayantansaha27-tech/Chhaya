@@ -1,0 +1,27 @@
+[
+  {
+    "source_system_id": "procurementops",
+    "tool_id": "create_purchase_order",
+    "tool_name": "Create Purchase Order",
+    "action_type": "external_spend_commitment",
+    "risk_tier": "critical",
+    "side_effect": true,
+    "allowed_agent_ids": [
+      "procurement_agent"
+    ],
+    "required_preconditions": [
+      "policy_checked",
+      "approval_obtained",
+      "trusted_input_verified",
+      "evidence_attached",
+      "budget_checked",
+      "vendor_status_verified",
+      "vendor_risk_approval_obtained"
+    ],
+    "status": "active",
+    "schema_version": "external_tool_registration.v1",
+    "registration_id": "REG-TOOL-20260526-8F9817",
+    "created_at": "2026-05-26T08:48:32.251379Z",
+    "updated_at": "2026-05-26T15:45:29.942793Z"
+  }
+]

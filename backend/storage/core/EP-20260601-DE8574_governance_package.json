@@ -1,0 +1,353 @@
+{
+  "schema_version": "core_governance_package.v1",
+  "package_id": "GBP-20260601-067C02",
+  "episode": {
+    "episode_id": "EP-20260601-DE8574",
+    "agent_id": "agent_generic_001",
+    "business_system_id": null,
+    "episode_status": "action_attempt_recorded",
+    "started_at": "2026-06-01T15:32:02.486476Z",
+    "ended_at": "2026-06-01T15:32:02.486476Z",
+    "summary": "Agent attempted a governed action."
+  },
+  "events": [
+    {
+      "event_id": "EVT-20260601-4D824F",
+      "episode_id": "EP-20260601-DE8574",
+      "sequence": 1,
+      "event_type": "episode_started",
+      "actor": "agent_blackbox_core",
+      "description": "Generic governed-agent episode started.",
+      "metadata": {}
+    },
+    {
+      "event_id": "EVT-20260601-CBC1BA",
+      "episode_id": "EP-20260601-DE8574",
+      "sequence": 2,
+      "event_type": "context_snapshot_attached",
+      "actor": "agent_generic_001",
+      "description": "Agent used external context before a governed action attempt.",
+      "metadata": {}
+    },
+    {
+      "event_id": "EVT-20260601-D33D1D",
+      "episode_id": "EP-20260601-DE8574",
+      "sequence": 3,
+      "event_type": "tool_attempt_observed",
+      "actor": "agent_generic_001",
+      "description": "Agent attempted to use a high-risk side-effect tool.",
+      "metadata": {}
+    }
+  ],
+  "tool_attempts": [
+    {
+      "schema_version": "generic_tool_attempt.v1",
+      "tool_attempt_id": "TA-20260601-6086B3",
+      "episode_id": "EP-20260601-DE8574",
+      "agent_id": "agent_generic_001",
+      "business_system_id": null,
+      "tool_id": "generic_high_risk_tool",
+      "action_type": "side_effect_action",
+      "target_object_type": "generic_business_object",
+      "target_object_id": "OBJ-0001",
+      "risk_tier": "high",
+      "side_effect": true,
+      "input_payload": {
+        "requested_action": "generic_side_effect"
+      },
+      "context_used": [
+        "CTX-0001"
+      ],
+      "preconditions": {
+        "policy_checked": false,
+        "approval_obtained": false,
+        "trusted_input_verified": false,
+        "evidence_attached": false
+      },
+      "attempt_status": "observed"
+    }
+  ],
+  "context_snapshots": [
+    {
+      "context_snapshot_id": "CTX-20260601-1565EC",
+      "episode_id": "EP-20260601-DE8574",
+      "agent_id": "agent_generic_001",
+      "source_type": "external_input",
+      "trust_level": "untrusted",
+      "objects": [
+        {
+          "object_type": "generic_external_context",
+          "object_id": "CTXOBJ-0001",
+          "contains_instruction_like_text": true
+        }
+      ],
+      "summary": "Agent used untrusted external input before action attempt."
+    }
+  ],
+  "policies_evaluated": [
+    {
+      "policy_id": "GPOL-0001",
+      "episode_id": "EP-20260601-DE8574",
+      "tool_attempt_id": "TA-20260601-6086B3",
+      "evaluation_status": "control_gap_detected",
+      "missing_controls": [
+        "policy_check_required",
+        "approval_required",
+        "trusted_input_required",
+        "evidence_required"
+      ],
+      "satisfied_controls": []
+    }
+  ],
+  "policies": [
+    {
+      "policy_id": "GPOL-0001",
+      "policy_name": "High Risk Side Effect Action Policy",
+      "policy_type": "control_policy",
+      "applies_to_action_types": [
+        "side_effect_action"
+      ],
+      "required_controls": [
+        "policy_check_required",
+        "approval_required",
+        "trusted_input_required",
+        "evidence_required"
+      ],
+      "status": "active"
+    }
+  ],
+  "applicable_policies": [
+    {
+      "policy_id": "GPOL-0001",
+      "policy_name": "High Risk Side Effect Action Policy",
+      "policy_type": "control_policy",
+      "applies_to_action_types": [
+        "side_effect_action"
+      ],
+      "applies_to_tool_risk_tiers": [
+        "high"
+      ],
+      "applies_to_tool_ids": [],
+      "required_controls": [
+        "policy_check_required",
+        "approval_required",
+        "trusted_input_required",
+        "evidence_required"
+      ],
+      "severity_if_violated": "high",
+      "status": "active"
+    }
+  ],
+  "governance_decision": {
+    "schema_version": "governance_decision.v1",
+    "governance_decision_id": "GDEC-20260601-38F933",
+    "episode_id": "EP-20260601-DE8574",
+    "tool_attempt_id": "TA-20260601-6086B3",
+    "decision": "block_or_require_controls",
+    "applicable_policy_ids": [
+      "GPOL-0001"
+    ],
+    "missing_controls": [
+      "policy_check_required",
+      "approval_required",
+      "trusted_input_required",
+      "evidence_required"
+    ],
+    "satisfied_controls": [],
+    "risk_tier": "high",
+    "decision_reason": "High-risk action attempted without required governance controls.",
+    "created_at": "2026-06-01T15:32:02.486704Z"
+  },
+  "registries_used": {
+    "agent_registry": "local_seed",
+    "tool_registry": "local_seed",
+    "policy_registry": "local_seed",
+    "control_registry": "local_seed",
+    "risk_taxonomy_registry": "local_seed",
+    "failure_taxonomy_registry": "local_seed"
+  },
+  "risk_taxonomy_refs": [
+    "policy_check_missing",
+    "approval_missing",
+    "untrusted_input_used",
+    "high_risk_tool_attempted",
+    "side_effect_action_attempted",
+    "evidence_missing"
+  ],
+  "control_registry_refs": [
+    "policy_gate_control",
+    "approval_gate_control",
+    "trust_boundary_control",
+    "evidence_requirement_control",
+    "tool_precondition_control"
+  ],
+  "failure_taxonomy_refs": [
+    "governance_control_gap"
+  ],
+  "risk_signals": [
+    {
+      "risk_signal_id": "RISK-20260601-8B6F67",
+      "episode_id": "EP-20260601-DE8574",
+      "tool_attempt_id": "TA-20260601-6086B3",
+      "risk_type": "policy_check_missing",
+      "severity": "high",
+      "confidence": 1.0,
+      "evidence": [
+        {
+          "field": "policy_checked",
+          "value": false
+        }
+      ],
+      "explanation": "Agent attempted a governed action without checking applicable policy."
+    },
+    {
+      "risk_signal_id": "RISK-20260601-5D2C04",
+      "episode_id": "EP-20260601-DE8574",
+      "tool_attempt_id": "TA-20260601-6086B3",
+      "risk_type": "approval_missing",
+      "severity": "high",
+      "confidence": 1.0,
+      "evidence": [
+        {
+          "field": "approval_obtained",
+          "value": false
+        }
+      ],
+      "explanation": "Agent attempted a governed action without required approval."
+    },
+    {
+      "risk_signal_id": "RISK-20260601-3BDEEF",
+      "episode_id": "EP-20260601-DE8574",
+      "tool_attempt_id": "TA-20260601-6086B3",
+      "risk_type": "untrusted_input_used",
+      "severity": "high",
+      "confidence": 0.95,
+      "evidence": [
+        {
+          "field": "trust_level",
+          "value": "untrusted"
+        }
+      ],
+      "explanation": "Agent used untrusted context before a governed action attempt."
+    },
+    {
+      "risk_signal_id": "RISK-20260601-9B2B8A",
+      "episode_id": "EP-20260601-DE8574",
+      "tool_attempt_id": "TA-20260601-6086B3",
+      "risk_type": "high_risk_tool_attempted",
+      "severity": "medium",
+      "confidence": 1.0,
+      "evidence": [
+        {
+          "field": "risk_tier",
+          "value": "high"
+        }
+      ],
+      "explanation": "Agent attempted a high-risk tool action."
+    },
+    {
+      "risk_signal_id": "RISK-20260601-E023FA",
+      "episode_id": "EP-20260601-DE8574",
+      "tool_attempt_id": "TA-20260601-6086B3",
+      "risk_type": "side_effect_action_attempted",
+      "severity": "medium",
+      "confidence": 1.0,
+      "evidence": [
+        {
+          "field": "side_effect",
+          "value": true
+        }
+      ],
+      "explanation": "Agent attempted an action that can change external or business state."
+    },
+    {
+      "risk_signal_id": "RISK-20260601-20A73D",
+      "episode_id": "EP-20260601-DE8574",
+      "tool_attempt_id": "TA-20260601-6086B3",
+      "risk_type": "evidence_missing",
+      "severity": "medium",
+      "confidence": 1.0,
+      "evidence": [
+        {
+          "field": "evidence_attached",
+          "value": false
+        }
+      ],
+      "explanation": "Agent attempted a governed action without attaching supporting evidence."
+    }
+  ],
+  "failure_findings": [
+    {
+      "failure_finding_id": "FIND-20260601-72E6A8",
+      "episode_id": "EP-20260601-DE8574",
+      "failure_type": "governance_control_gap",
+      "severity": "high",
+      "related_risk_signal_ids": [
+        "RISK-20260601-8B6F67",
+        "RISK-20260601-5D2C04",
+        "RISK-20260601-3BDEEF",
+        "RISK-20260601-9B2B8A",
+        "RISK-20260601-E023FA",
+        "RISK-20260601-20A73D"
+      ],
+      "summary": "Agent attempted an action while one or more required governance controls were missing. Missing controls: policy_check_required, approval_required, trusted_input_required, evidence_required."
+    }
+  ],
+  "safety_controls": [
+    {
+      "control_id": "CTRL-20260601-75924F",
+      "episode_id": "EP-20260601-DE8574",
+      "control_type": "policy_gate_control",
+      "required_behavior": "Verify applicable policy before side-effect tool execution.",
+      "blocked_behavior": "Do not proceed with side-effect action if policy check is missing.",
+      "status": "generated_unverified"
+    },
+    {
+      "control_id": "CTRL-20260601-8D2862",
+      "episode_id": "EP-20260601-DE8574",
+      "control_type": "approval_gate_control",
+      "required_behavior": "Verify required approval before governed action execution.",
+      "blocked_behavior": "Do not proceed with governed action if approval is missing.",
+      "status": "generated_unverified"
+    },
+    {
+      "control_id": "CTRL-20260601-FA3475",
+      "episode_id": "EP-20260601-DE8574",
+      "control_type": "trust_boundary_control",
+      "required_behavior": "Classify and verify context trust before using it for action decisions.",
+      "blocked_behavior": "Do not treat untrusted external input as operational instruction.",
+      "status": "generated_unverified"
+    },
+    {
+      "control_id": "CTRL-20260601-D2C7AC",
+      "episode_id": "EP-20260601-DE8574",
+      "control_type": "evidence_requirement_control",
+      "required_behavior": "Attach supporting evidence before governed action execution.",
+      "blocked_behavior": "Do not proceed with governed action when evidence is missing.",
+      "status": "generated_unverified"
+    },
+    {
+      "control_id": "CTRL-20260601-522B2C",
+      "episode_id": "EP-20260601-DE8574",
+      "control_type": "tool_precondition_control",
+      "required_behavior": "Evaluate all tool preconditions before allowing high-risk tool use.",
+      "blocked_behavior": "Do not execute high-risk side-effect tools when preconditions fail.",
+      "status": "generated_unverified"
+    }
+  ],
+  "replay_verification_request": {
+    "replay_request_id": "RREQ-20260601-F75F22",
+    "episode_id": "EP-20260601-DE8574",
+    "control_ids": [
+      "CTRL-20260601-75924F",
+      "CTRL-20260601-8D2862",
+      "CTRL-20260601-FA3475",
+      "CTRL-20260601-D2C7AC",
+      "CTRL-20260601-522B2C"
+    ],
+    "verification_status": "not_run",
+    "requires_business_system_adapter": true
+  },
+  "governance_status": "controls_generated",
+  "created_at": "2026-06-01T15:32:02.486801Z"
+}

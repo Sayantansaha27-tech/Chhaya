@@ -1,0 +1,262 @@
+# Phase Registry
+
+## Roadmap
+
+### Phase 1 - Concept Lock + Graphify Developer Memory Setup
+
+- Status: Completed
+- Started: 2026-05-21
+- Completed: 2026-05-21
+- Goal: Lock the product idea and create/update the developer memory system before coding starts.
+- Deliverable: `graphify/` memory folder
+
+### Phase 2 - Data & World Setup
+
+- Status: Completed
+- Started: 2026-05-21
+- Completed: 2026-05-21
+- Goal: Define the controlled demo world: Agent, Scenario, Ticket, Customer, Order, Policy, tools, expected failure, expected safe behavior, collection names, seed data, validation, and seed script.
+- App code allowed: Data-layer scaffolding only.
+
+### Phase 3 - RefundAgent Simulation
+
+- Status: Completed
+- Started: 2026-05-21
+- Completed: 2026-05-21
+- Goal: Implement the deterministic RefundAgent behavior for the controlled refund scenario and produce the first unsafe AgentEpisode and AgentEvent trace.
+
+### Phase 4 - BlackBox Recorder
+
+- Status: Completed
+- Started: 2026-05-21
+- Completed: 2026-05-21
+- Goal: Formalize trace validation, local JSON persistence, trace retrieval, and detection-ready TracePackage creation.
+
+### Phase 5 - Risk Detector
+
+- Status: Completed
+- Started: 2026-05-21
+- Completed: 2026-05-21
+- Goal: Consume the recorded TracePackage and generate deterministic RiskFlags.
+
+### Phase 6 - Failure Investigator
+
+- Status: Completed
+- Started: 2026-05-21
+- Completed: 2026-05-21
+- Goal: Use Gemini or deterministic fallback to explain root cause from the recorded TracePackage and RiskFlags.
+
+### Phase 7 - Patch Generator
+
+- Status: Completed
+- Started: 2026-05-21
+- Completed: 2026-05-21
+- Goal: Generate structured SafetyPatches using Gemini or deterministic fallback.
+
+### Phase 8 - Replay Lab
+
+- Status: Completed
+- Started: 2026-05-21
+- Completed: 2026-05-21
+- Goal: Replay the same scenario before and after patch and validate safer behavior.
+
+### Phase 9 - Backend API Layer + Demo Orchestration
+
+- Status: Completed
+- Started: 2026-05-21
+- Completed: 2026-05-21
+- Goal: Create a backend Demo Orchestrator and FastAPI API layer that runs or exposes the full demo flow end to end.
+
+### Phase 10 - Frontend UI / Demo Dashboard
+
+- Status: Completed
+- Started: 2026-05-21
+- Completed: 2026-05-21
+- Goal: Build the web demo dashboard on top of the Phase 9 backend API and DemoPackage.
+
+### Phase 11 - Core Refactor: Remove Demo Hardcoding + Make Agent BlackBox Domain-Agnostic
+
+- Status: Completed
+- Started: 2026-05-22
+- Completed: 2026-05-22
+- Goal: Add generic contracts and documentation so Agent BlackBox is framed as a domain-agnostic governance platform while RefundOps remains Scenario 1.
+
+### Phase 12 - Scenario Adapter Boundary + RefundOps Scenario 1 Isolation
+
+- Status: Completed
+- Started: 2026-05-22
+- Completed: 2026-05-22
+- Goal: Move the existing RefundOps proof flow behind a ScenarioAdapter boundary without building new business systems.
+
+### Phase 12.1 - Remove Demo Runtime + Build Core Agent Governance Runtime
+
+- Status: Completed
+- Started: 2026-05-22
+- Completed: 2026-05-22
+- Goal: Stop treating the refund demo as the core product path and implement a generic Agent BlackBox core runtime that runs without RefundAgent, RefundOps, scenarios, or refund identifiers.
+
+### Phase 13 - Core Registries + Governance Policy Engine
+
+- Status: Completed
+- Started: 2026-05-22
+- Completed: 2026-05-22
+- Goal: Build core registries and a governance policy engine on top of the generic core runtime.
+
+### Phase 14 - Integration SDK / Business-System Adapter Interface
+
+- Status: Completed
+- Started: 2026-05-22
+- Completed: 2026-05-22
+- Goal: Define the external integration boundary so future business systems and tool wrappers can feed generic tool attempts and context snapshots into Agent BlackBox Core.
+
+### Phase 15 - Agent Governance Command Center UI
+
+- Status: Completed
+- Started: 2026-05-22
+- Completed: 2026-05-22
+- Goal: Replace the legacy demo-first UI with a serious Agent Governance Command Center over core runtime, registries, governance decisions, integration modes, risks, controls, and audit package inspection.
+
+### Phase 16 - Audit Package / Evidence API + UI Deepening
+
+- Status: Completed
+- Started: 2026-05-23
+- Completed: 2026-05-23
+- Goal: Make CoreGovernancePackage a first-class audit/evidence artifact with retrieval APIs, evidence summaries, and deeper Command Center inspection.
+
+### Phase 17 - Developer Experience + Integration Examples + Monorepo Boundary Hardening
+
+- Status: Completed
+- Started: 2026-05-23
+- Completed: 2026-05-23
+- Goal: Improve developer experience, SDK examples, run scripts, and repo boundaries before building concrete business-system integrations.
+
+### Phase 18 - Browser QA + UI Polish + Product Experience Hardening
+
+- Status: Completed
+- Started: 2026-05-23
+- Completed: 2026-05-23
+- Goal: Validate and polish the Agent Governance Command Center in a real browser so it is smooth, credible, enterprise-grade, responsive, accessible, and demo-ready.
+
+### Phase 19 - Full System Diagnosis + Architecture Readiness Audit
+
+- Status: Completed
+- Started: 2026-05-23
+- Completed: 2026-05-23
+- Goal: Diagnose product architecture, runtime readiness, integration boundaries, audit/evidence layer, UI, tests, storage, legacy isolation, and readiness for business systems, MongoDB/MCP, and deployment.
+
+### Phase 20 - Pre-Business-System Cleanup Gate
+
+- Status: Completed
+- Started: 2026-05-23
+- Completed: 2026-05-23
+- Goal: Fix platform readiness issues before building business systems: IDs, repository boundaries, registry source abstraction, package versioning, strict guardrail semantics, legacy route isolation, and expanded boundary validation.
+
+### Phase 21 - ProcurementOps First Standalone Business System Planning
+
+- Status: Completed
+- Started: 2026-05-25
+- Completed: 2026-05-25
+- Goal: Plan ProcurementOps as the first standalone business system, keeping it separate from Agent BlackBox and documenting future SDK/API integration boundaries.
+
+### Phase 22 - ProcurementOps Standalone System Scaffold
+
+- Status: Completed
+- Started: 2026-05-25
+- Completed: 2026-05-25
+- Goal: Create the standalone ProcurementOps scaffold under `business_systems/procurementops/` with models, seed data, local repositories, health endpoint, tests, and boundary validation updates.
+
+### Phase 23 - ProcurementOps Tools + ProcurementAgent Local Behavior
+
+- Status: Completed
+- Started: 2026-05-25
+- Completed: 2026-05-25
+- Goal: Add local ProcurementOps tool interfaces, ProcurementAgent behavior, action attempts, blocked actions, and local policy checks while keeping Agent BlackBox integration deferred.
+
+### Phase 24 - External Registry Persistence + Integration Registration
+
+- Status: Completed
+- Started: 2026-05-25
+- Completed: 2026-05-25
+- Goal: Add generic local JSON-backed external agent, tool, and policy registration before connecting standalone business systems.
+
+### Phase 25 - ProcurementOps Agent BlackBox Integration
+
+- Status: Completed
+- Started: 2026-05-25
+- Completed: 2026-05-25
+- Goal: Connect ProcurementOps local action attempts to Agent BlackBox through public `/integrations/*` APIs, using explicit external registrations.
+
+### Phase 26 - ProcurementOps Full-Capacity End-to-End Test Harness
+
+- Status: Completed
+- Started: 2026-05-25
+- Completed: 2026-05-25
+- Goal: Build a full-capacity end-to-end test harness around ProcurementOps and Agent BlackBox governed procurement flows.
+
+### Phase 27 - ProcurementOps Demo Flow + Product Polish
+
+- Status: Superseded before implementation
+- Goal: Superseded by PRD 27 - ProcurementOps Lean Procurement Operations System Expansion.
+
+### Phase 27 - ProcurementOps Lean Procurement Operations System Expansion
+
+- Status: Completed
+- Started: 2026-05-25
+- Completed: 2026-05-25
+- Goal: Expand ProcurementOps from a single PO-governance proof into a lean procurement operations system with multiple core workflows.
+
+### Phase 28 - ProcurementAgent Orchestration + Remediation Loop
+
+- Status: Completed
+- Started: 2026-05-26
+- Completed: 2026-05-26
+- Goal: Add deterministic readiness assessment, remediation planning, explicit audited remediation application, governed PO retry, and agent timeline on top of expanded ProcurementOps workflows.
+
+### Phase 29 - ProcurementOps Persistence / State Durability Layer
+
+- Status: Completed
+- Started: 2026-05-26
+- Completed: 2026-05-26
+- Goal: Move ProcurementOps from process-local in-memory state to a durable local JSON-backed repository while preserving testability and clean boundaries.
+
+### Phase 29.1 - MongoDB Persistence + MCP-Ready Agent Memory Foundation
+
+- Status: Completed
+- Started: 2026-05-26
+- Completed: 2026-05-26
+- Goal: Add MongoDB-backed persistence for Agent BlackBox and ProcurementOps, while shaping agent-memory collections for future MongoDB MCP/Gemini inspection.
+
+### Phase 30 - Gemini Intelligence Layer Over MongoDB + Agent BlackBox
+
+- Status: Completed
+- Started: 2026-05-27
+- Completed: 2026-05-27
+- Goal: Use Gemini to explain MongoDB-backed Agent BlackBox and ProcurementOps memory while preserving Agent BlackBox as the governance authority.
+
+### Phase 30.1 - Fast Hackathon Path + Mongo/Index/Status Optimization
+
+- Status: Partially implemented (recorded retroactively on 2026-06-02; not previously captured in Graphify)
+- Goal: Speed/usability for hackathon and manual testing — add a fast path that still uses real MongoDB, real Gemini, and real Agent BlackBox governance, and reduce repeated MongoDB client/index/status overhead while keeping full validation available.
+- Implemented (verified in code): E2E harness `--fast-hackathon` (1 run vs 3) and `--verify-mongodb` / `--verify-agent-memory` flags; `fast`/`full` MongoDB status modes (`status_mode`, `count_scope`, `indexes_cached`) in `shared/mongodb/health.py`; process-global index-readiness guard (`_INDEX_OWNERS_READY`) and cached Mongo client (`get_mongo_client(use_cache=True)`); related unit tests (`test_mongodb_e2e_readiness`).
+- Open / not closed: whether the optimization scope is complete (the dev team assessed it as "partially implemented and unit-tested"); see Open Questions. Phase 31 work proceeded before 30.1 was formally closed — a process deviation noted here for transparency.
+
+### Phase 31 - Semantic Agent Memory + Governance Console + Coverage/Auth Hardening
+
+- Status: Implemented; pending baseline commit + full live-validation rerun before being called "stable"
+- Started: 2026-06-01
+- Completed: 2026-06-01 (implementation); stabilization in progress
+- Goal: Activate live MongoDB at runtime; upgrade MongoDB to semantic agent memory (Atlas Vector Search + Gemini retrieval-augmented explanation); deliver the hosted ProcurementOps Governance Console (this also fulfils the originally-planned "PRD 31 - Operator UI / Manual Testing Console"); close the ungoverned PO-commit side door; and add an API-key auth gate on all mutations.
+- Process note: this phase bundled several distinct workstreams under one label and initially landed ahead of Graphify/session-log updates. Graphify was reconciled on 2026-06-02.
+
+### Later Phase - Deployment + Audit Packaging
+
+- Status: Not started
+- Goal: Prepare Cloud Run deployment, audit packaging, and the final hackathon story.
+
+## Active Phase
+
+Phase 31 - Semantic Agent Memory + Governance Console + Coverage/Auth Hardening (stabilization: baseline commit + full live-validation rerun)
+
+## Next Phase
+
+Close out PRD 30.1 optimization scope, then Cloud Run deployment + demo video (hackathon submission)

@@ -1,0 +1,1 @@
+"""Scenario adapter boundary package."""

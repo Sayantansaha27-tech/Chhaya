@@ -1,0 +1,190 @@
+# Constraints
+
+## Phase 19 Constraint
+
+Current phase: Phase 19 - Full System Diagnosis + Architecture Readiness Audit.
+
+Coding allowed: diagnosis documents, validation runs, and Graphify updates only. Do not build product features or refactor runtime code during this phase.
+
+Allowed in Phase 19:
+
+- full architecture diagnosis,
+- readiness scorecard,
+- technical debt register,
+- pre-business-system readiness checklist,
+- validation runs,
+- Graphify updates.
+
+Not allowed in Phase 19:
+
+- Mini RefundOps business app,
+- ClaimsOps, ProcurementOps, FinanceOps, ComplianceOps, InventoryOps, or other business systems,
+- Odoo connector,
+- Stripe connector,
+- scenario library,
+- scenario UI,
+- MongoDB-backed production registries,
+- MongoDB MCP integration,
+- deployment,
+- authentication,
+- new Gemini logic,
+- generated narrative Audit Report,
+- real refund/payment API,
+- real external integrations,
+- frontend redesign,
+- legacy refund demo as the main UI,
+- runtime refactors except unavoidable typo/doc fixes.
+
+## Product Direction Constraint
+
+Agent BlackBox must be treated as a standalone, reusable governance runtime for action-taking AI agents.
+
+The core runtime must not require:
+
+- RefundAgent,
+- RefundOps,
+- `refund_prompt_injection_001`,
+- `EP-REFUND-001`,
+- `propose_refund`,
+- `POL-REFUND-001`,
+- `PATCH-001`,
+- `REPLAY-001`,
+- refund amount semantics,
+- refund manager approval semantics.
+
+Legacy refund code may remain in the repository as proof-of-concept material, but it must not define the core product path.
+
+## Runtime AI Constraint
+
+The submitted application runtime should use Gemini / Google Cloud AI when AI reasoning is needed.
+
+The runtime app must not depend on:
+
+- OpenAI,
+- Claude,
+- Ollama,
+- Groq,
+- Together,
+- Mistral API,
+- local LLMs,
+- other non-Google AI services.
+
+Codex may be used as a development assistant, but the submitted runtime should not depend on Codex/OpenAI.
+
+## MongoDB Constraint
+
+MongoDB must be meaningful when introduced. It should not be used only for login, profiles, or superficial storage.
+
+MongoDB should eventually store Agent BlackBox product memory:
+
+- agent registry,
+- business system registry,
+- tool registry,
+- policy registry,
+- AgentEpisodes,
+- AgentEvents,
+- ToolAttempts,
+- ContextSnapshots,
+- RiskSignals,
+- FailureFindings,
+- SafetyControls,
+- ReplayVerificationRequests,
+- FailureReports,
+- SafetyPatches,
+- ReplayResults,
+- AuditLogs,
+- memory trust states,
+- future graph relationships.
+
+Phase 19 does not require MongoDB to run and does not write to MongoDB by default. Audit packages remain local JSON artifacts.
+
+## MongoDB MCP Constraint
+
+MongoDB MCP should be used meaningfully in later phases.
+
+Intended role:
+
+```text
+Gemini reasons.
+MongoDB remembers.
+MCP connects the reasoning agent to MongoDB memory.
+```
+
+MCP should help future reasoning layers query or update traces, policies, failures, controls, replay requests, replay results, and memory records.
+
+## Deployment Constraint
+
+The final app should be deployable as a web application, preferably on Google Cloud Run.
+
+Phase 19 does not deploy anything.
+
+## Core Runtime Constraint
+
+The current core acceptance gate is:
+
+```text
+generic agent episode
+-> generic tool/action attempt
+-> generic context snapshot
+-> generic policy evaluation
+-> generic risk signals
+-> generic failure finding
+-> generic safety controls
+-> replay verification request
+-> CoreGovernancePackage
+```
+
+The generic smoke run replaces the refund demo as the core runtime validation path.
+
+## External Integration Constraint
+
+The core runtime should not require:
+
+- real refund/payment API,
+- real CRM,
+- real ERP,
+- real Gmail,
+- real Slack,
+- real WhatsApp,
+- real banking system,
+- real customer support platform.
+
+Business systems and scenarios can be integrated later through registries and adapters.
+
+## Determinism Constraint
+
+The core smoke run must be deterministic.
+
+Risk signal generation, failure finding generation, safety control generation, and replay verification request creation in `backend/app/blackbox_core/` do not call Gemini or any external service.
+
+## Graphify Constraint
+
+Graphify is developer memory only.
+
+MongoDB is product/runtime memory.
+
+Codex must not confuse these two.
+
+## Phase 31 Governance Coverage Constraint
+
+Every action that commits a real-world side effect (a "commit point") must pass the governance gate, with no ungoverned path to execution.
+
+For ProcurementOps this means create, submit, and approve of a purchase order are all governed. When adding any new system or workflow, enumerate every commit point and confirm each is governed.
+
+The raw PO lifecycle routes enforce an always-on local control gate (independent of Agent BlackBox reachability); the `/blackbox/...` lifecycle routes provide the Agent BlackBox-authoritative, audited path.
+
+## Phase 31 Authentication Constraint
+
+Every state-changing request (POST/PUT/PATCH/DELETE) on both services must require the shared API key `CHHAYA_API_KEY` (`X-API-Key` or `Authorization: Bearer`) when that key is configured. Reads and health endpoints are open.
+
+The gate is enforced only when the key is set, so hermetic unit tests (which pin `CHHAYA_API_KEY=""`) run open. The frontend, the ProcurementOps→Agent BlackBox inter-service client, and the E2E harness must forward the key. CORS stays outermost so a 401 still carries CORS headers.
+
+Auth and governance are independent layers: auth decides who may act; governance decides whether the action is safe (unauthenticated mutation → 401; authenticated but unsafe → 403).
+
+## Phase 31 Runtime/Embedding Constraints
+
+Live MongoDB and Gemini are activated by runtime env (loaded via uvicorn `--env-file`), never by loading `.env` at app import (which would leak into tests).
+
+Embeddings are kept off the governed critical path (`AGENT_MEMORY_EMBED_ON_WRITE=false` by default); the semantic-memory bank is embedded by `scripts/build_semantic_memory.py`. The default embedding model is `text-embedding-005` for interactive latency.
+
+Test packages pin hermetic config (`MONGODB_ENABLED=false`, `*_STORAGE_MODE=local_json`, `PROCUREMENTOPS_ALLOW_STATE_RESET=false`, `CHHAYA_API_KEY=""`) so the developer `.env` never changes test behavior.

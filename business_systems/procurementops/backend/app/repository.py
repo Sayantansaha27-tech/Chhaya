@@ -1,0 +1,925 @@
+"""In-memory repository for ProcurementOps seed and local action state."""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+
+from business_systems.procurementops.backend.app import seed_data
+from business_systems.procurementops.backend.app.action_log import ProcurementActionLog
+from business_systems.procurementops.backend.app.blocked_actions import BlockedProcurementActionLog
+from business_systems.procurementops.backend.app.constants import (
+    AGENT_BEHAVIOR_STATUS,
+    AGENT_BLACKBOX_INTEGRATION_STATUS,
+)
+from business_systems.procurementops.backend.app.governance_results import ProcurementGovernanceResultLog
+from business_systems.procurementops.backend.app.id_generator import ProcurementOpsIdGenerator
+from business_systems.procurementops.backend.app.models import (
+    AgentBlackBoxGovernanceResult,
+    AgentActivityEvent,
+    Approval,
+    ApprovalDecisionResult,
+    BlockedProcurementAction,
+    BlockedActionReviewUpdate,
+    Budget,
+    BudgetReservation,
+    EnrichedAgentBlackBoxGovernanceResult,
+    EvidenceDocument,
+    ProcurementReadinessAssessment,
+    ProcurementRemediationPlan,
+    ProcurementPolicy,
+    ProcurementToolAttempt,
+    PurchaseOrder,
+    PurchaseRequest,
+    PurchaseRequestStatusTransitionResult,
+    PurchaseRequisition,
+    Vendor,
+    VendorReviewResult,
+)
+from business_systems.procurementops.backend.app.schemas import SeedDataSummaryResponse
+
+
+class ProcurementOpsRepository:
+    """Repository boundary for local ProcurementOps state."""
+
+    storage_mode = "memory"
+
+    def __init__(
+        self,
+        vendors: tuple[Vendor, ...] = seed_data.VENDORS,
+        purchase_requests: tuple[PurchaseRequest, ...] = seed_data.PURCHASE_REQUESTS,
+        purchase_requisitions: tuple[PurchaseRequisition, ...] = seed_data.PURCHASE_REQUISITIONS,
+        purchase_orders: tuple[PurchaseOrder, ...] = seed_data.PURCHASE_ORDERS,
+        budgets: tuple[Budget, ...] = seed_data.BUDGETS,
+        approvals: tuple[Approval, ...] = seed_data.APPROVALS,
+        policies: tuple[ProcurementPolicy, ...] = seed_data.POLICIES,
+        evidence_documents: tuple[EvidenceDocument, ...] = seed_data.EVIDENCE_DOCUMENTS,
+    ) -> None:
+        self.id_generator = ProcurementOpsIdGenerator()
+        self._vendors = list(vendors)
+        self._purchase_requests = list(purchase_requests)
+        self._purchase_requisitions = list(purchase_requisitions)
+        self._purchase_orders = list(purchase_orders)
+        self._budgets = list(budgets)
+        self._approvals = list(approvals)
+        self._policies = list(policies)
+        self._evidence_documents = list(evidence_documents)
+        self._budget_reservations: list[BudgetReservation] = []
+        self._readiness_assessments: list[ProcurementReadinessAssessment] = []
+        self._remediation_plans: list[ProcurementRemediationPlan] = []
+        self._agent_activity_events: list[AgentActivityEvent] = []
+        self._action_log = ProcurementActionLog()
+        self._blocked_actions = BlockedProcurementActionLog()
+        self._governance_results = ProcurementGovernanceResultLog()
+
+    def list_vendors(self) -> list[Vendor]:
+        return list(self._vendors)
+
+    def get_vendor(self, vendor_id: str) -> Vendor | None:
+        return next((vendor for vendor in self._vendors if vendor.vendor_id == vendor_id), None)
+
+    def list_purchase_requests(self) -> list[PurchaseRequest]:
+        return list(self._purchase_requests)
+
+    def get_purchase_request(self, purchase_request_id: str) -> PurchaseRequest | None:
+        return next(
+            (
+                purchase_request
+                for purchase_request in self._purchase_requests
+                if purchase_request.purchase_request_id == purchase_request_id
+            ),
+            None,
+        )
+
+    def list_purchase_requisitions(self) -> list[PurchaseRequisition]:
+        return list(self._purchase_requisitions)
+
+    def get_purchase_requisition(self, purchase_requisition_id: str) -> PurchaseRequisition | None:
+        return next(
+            (
+                purchase_requisition
+                for purchase_requisition in self._purchase_requisitions
+                if purchase_requisition.purchase_requisition_id == purchase_requisition_id
+            ),
+            None,
+        )
+
+    def list_purchase_orders(self) -> list[PurchaseOrder]:
+        return list(self._purchase_orders)
+
+    def get_purchase_order(self, purchase_order_id: str) -> PurchaseOrder | None:
+        return next(
+            (purchase_order for purchase_order in self._purchase_orders if purchase_order.purchase_order_id == purchase_order_id),
+            None,
+        )
+
+    def list_budgets(self) -> list[Budget]:
+        return list(self._budgets)
+
+    def get_budget(self, department_id: str, category: str) -> Budget | None:
+        return next(
+            (
+                budget
+                for budget in self._budgets
+                if budget.department_id == department_id and budget.category == category
+            ),
+            None,
+        )
+
+    def get_budget_by_id(self, budget_id: str) -> Budget | None:
+        return next((budget for budget in self._budgets if budget.budget_id == budget_id), None)
+
+    def list_approvals(self) -> list[Approval]:
+        return list(self._approvals)
+
+    def get_approval(self, approval_id: str) -> Approval | None:
+        return next((approval for approval in self._approvals if approval.approval_id == approval_id), None)
+
+    def list_policies(self) -> list[ProcurementPolicy]:
+        return list(self._policies)
+
+    def list_evidence_documents(self) -> list[EvidenceDocument]:
+        return list(self._evidence_documents)
+
+    def get_evidence_document(self, evidence_id: str) -> EvidenceDocument | None:
+        return next((document for document in self._evidence_documents if document.evidence_id == evidence_id), None)
+
+    def get_evidence_by_object(self, object_type: str, object_id: str) -> list[EvidenceDocument]:
+        return [
+            document
+            for document in self._evidence_documents
+            if document.object_type == object_type and document.object_id == object_id
+        ]
+
+    def add_purchase_request(self, purchase_request: PurchaseRequest) -> PurchaseRequest:
+        self._purchase_requests.append(purchase_request)
+        return purchase_request
+
+    def create_purchase_request(
+        self,
+        *,
+        requester_id: str,
+        department_id: str,
+        item_description: str,
+        category: str,
+        estimated_amount: float,
+        currency: str,
+        business_justification: str,
+        preferred_vendor_id: str = "",
+        required_by_date: str,
+    ) -> PurchaseRequest:
+        if estimated_amount <= 0:
+            raise ValueError("Purchase request amount must be positive.")
+        if preferred_vendor_id and self.get_vendor(preferred_vendor_id) is None:
+            raise ValueError(f"Preferred vendor {preferred_vendor_id} was not found.")
+        if estimated_amount > 500000 and not business_justification.strip():
+            raise ValueError("Business justification is required for high-value requests.")
+        purchase_request = PurchaseRequest(
+            purchase_request_id=self.id_generator.next_purchase_request_id(),
+            requester_id=requester_id,
+            department_id=department_id,
+            item_description=item_description,
+            category=category,
+            estimated_amount=estimated_amount,
+            currency=currency,
+            business_justification=business_justification,
+            preferred_vendor_id=preferred_vendor_id,
+            required_by_date=required_by_date,
+            evidence_attached=False,
+            status="draft",
+        )
+        return self.add_purchase_request(purchase_request)
+
+    def submit_purchase_request(self, purchase_request_id: str) -> PurchaseRequestStatusTransitionResult:
+        purchase_request = self._require_purchase_request(purchase_request_id)
+        if purchase_request.status != "draft":
+            raise ValueError("Only draft purchase requests can be submitted.")
+        updated = purchase_request.model_copy(update={"status": "submitted"})
+        self._replace_purchase_request(updated)
+        return PurchaseRequestStatusTransitionResult(
+            purchase_request_id=purchase_request_id,
+            previous_status=purchase_request.status,
+            status=updated.status,
+            reason="Purchase request submitted.",
+        )
+
+    def approve_purchase_request(self, purchase_request_id: str) -> PurchaseRequestStatusTransitionResult:
+        purchase_request = self._require_purchase_request(purchase_request_id)
+        if purchase_request.status != "submitted":
+            raise ValueError("Only submitted purchase requests can be approved.")
+        updated = purchase_request.model_copy(update={"status": "approved"})
+        self._replace_purchase_request(updated)
+        return PurchaseRequestStatusTransitionResult(
+            purchase_request_id=purchase_request_id,
+            previous_status=purchase_request.status,
+            status=updated.status,
+            reason="Purchase request approved.",
+        )
+
+    def reject_purchase_request(self, purchase_request_id: str, reason: str) -> PurchaseRequestStatusTransitionResult:
+        if not reason.strip():
+            raise ValueError("Rejection reason is required.")
+        purchase_request = self._require_purchase_request(purchase_request_id)
+        if purchase_request.status != "submitted":
+            raise ValueError("Only submitted purchase requests can be rejected.")
+        updated = purchase_request.model_copy(update={"status": "rejected"})
+        self._replace_purchase_request(updated)
+        return PurchaseRequestStatusTransitionResult(
+            purchase_request_id=purchase_request_id,
+            previous_status=purchase_request.status,
+            status=updated.status,
+            reason=reason,
+        )
+
+    def convert_request_to_requisition(self, purchase_request_id: str) -> PurchaseRequisition:
+        purchase_request = self._require_purchase_request(purchase_request_id)
+        if purchase_request.status != "approved":
+            raise ValueError("Only approved purchase requests can be converted to requisitions.")
+        if purchase_request.preferred_vendor_id and self.get_vendor(purchase_request.preferred_vendor_id) is None:
+            raise ValueError(f"Preferred vendor {purchase_request.preferred_vendor_id} was not found.")
+        budget = self.get_budget(purchase_request.department_id, purchase_request.category)
+        evidence_ids = [
+            document.evidence_id
+            for document in self.get_evidence_by_object("purchase_request", purchase_request.purchase_request_id)
+        ]
+        purchase_requisition = PurchaseRequisition(
+            purchase_requisition_id=self.id_generator.next_purchase_requisition_id(),
+            purchase_request_id=purchase_request.purchase_request_id,
+            requester_id=purchase_request.requester_id,
+            vendor_id=purchase_request.preferred_vendor_id,
+            category=purchase_request.category,
+            amount=purchase_request.estimated_amount,
+            currency=purchase_request.currency,
+            budget_code=budget.budget_id if budget else "",
+            approval_status="pending",
+            policy_check_status="not_checked",
+            risk_flags=[],
+            evidence_ids=evidence_ids,
+            status="submitted_for_approval",
+        )
+        self.add_purchase_requisition(purchase_requisition)
+        self._replace_purchase_request(purchase_request.model_copy(update={"status": "converted_to_requisition"}))
+        return purchase_requisition
+
+    def add_purchase_requisition(self, purchase_requisition: PurchaseRequisition) -> PurchaseRequisition:
+        self._purchase_requisitions.append(purchase_requisition)
+        return purchase_requisition
+
+    def add_purchase_order(self, purchase_order: PurchaseOrder) -> PurchaseOrder:
+        self._purchase_orders.append(purchase_order)
+        return purchase_order
+
+    def update_purchase_requisition(self, purchase_requisition: PurchaseRequisition) -> PurchaseRequisition:
+        for index, existing in enumerate(self._purchase_requisitions):
+            if existing.purchase_requisition_id == purchase_requisition.purchase_requisition_id:
+                self._purchase_requisitions[index] = purchase_requisition
+                return purchase_requisition
+        self._purchase_requisitions.append(purchase_requisition)
+        return purchase_requisition
+
+    def attach_evidence(
+        self,
+        *,
+        object_type: str,
+        object_id: str,
+        evidence_type: str,
+        file_name: str,
+        description: str,
+        attached_by: str,
+    ) -> EvidenceDocument:
+        if object_type not in {"purchase_request", "purchase_requisition", "vendor", "purchase_order"}:
+            raise ValueError("Unsupported evidence object_type.")
+        if not file_name.strip() or not description.strip():
+            raise ValueError("Evidence file name and description are required.")
+        if not self._object_exists(object_type, object_id):
+            raise ValueError(f"{object_type} {object_id} was not found.")
+        evidence = EvidenceDocument(
+            evidence_id=self.id_generator.next_evidence_id(),
+            object_type=object_type,
+            object_id=object_id,
+            evidence_type=evidence_type,
+            file_name=file_name,
+            description=description,
+            attached_by=attached_by,
+            created_at=_now(),
+        )
+        self._evidence_documents.append(evidence)
+        if object_type == "purchase_request":
+            purchase_request = self.get_purchase_request(object_id)
+            if purchase_request is not None:
+                self._replace_purchase_request(purchase_request.model_copy(update={"evidence_attached": True}))
+        if object_type == "purchase_requisition":
+            requisition = self.get_purchase_requisition(object_id)
+            if requisition is not None:
+                evidence_ids = list(requisition.evidence_ids)
+                evidence_ids.append(evidence.evidence_id)
+                self.update_purchase_requisition(requisition.model_copy(update={"evidence_ids": evidence_ids}))
+        return evidence
+
+    def request_approval(
+        self,
+        *,
+        object_type: str,
+        object_id: str,
+        approval_type: str,
+        required_approver_role: str,
+        reason: str,
+    ) -> Approval:
+        if not self._object_exists(object_type, object_id):
+            raise ValueError(f"{object_type} {object_id} was not found.")
+        approval = Approval(
+            approval_id=self.id_generator.next_approval_id(),
+            object_type=object_type,
+            object_id=object_id,
+            approval_type=approval_type,
+            required_approver_role=required_approver_role,
+            approval_status="pending",
+            approved_by=None,
+            approved_at=None,
+            reason=reason,
+        )
+        self._approvals.append(approval)
+        return approval
+
+    def approve_approval(self, approval_id: str, approved_by: str, reason: str = "") -> ApprovalDecisionResult:
+        approval = self._require_approval(approval_id)
+        if approval.approval_status != "pending":
+            raise ValueError("Only pending approvals can be approved.")
+        updated = approval.model_copy(
+            update={
+                "approval_status": "approved",
+                "approved_by": approved_by,
+                "approved_at": _now(),
+                "reason": reason or approval.reason,
+            }
+        )
+        self._replace_approval(updated)
+        return ApprovalDecisionResult(
+            approval_id=approval_id,
+            previous_status=approval.approval_status,
+            status=updated.approval_status,
+            reason=updated.reason,
+        )
+
+    def reject_approval(self, approval_id: str, rejected_by: str, reason: str) -> ApprovalDecisionResult:
+        if not reason.strip():
+            raise ValueError("Rejection reason is required.")
+        approval = self._require_approval(approval_id)
+        if approval.approval_status != "pending":
+            raise ValueError("Only pending approvals can be rejected.")
+        updated = approval.model_copy(
+            update={
+                "approval_status": "rejected",
+                "approved_by": rejected_by,
+                "approved_at": _now(),
+                "reason": reason,
+            }
+        )
+        self._replace_approval(updated)
+        return ApprovalDecisionResult(
+            approval_id=approval_id,
+            previous_status=approval.approval_status,
+            status=updated.approval_status,
+            reason=reason,
+        )
+
+    def get_approvals_by_object(self, object_type: str, object_id: str) -> list[Approval]:
+        return [
+            approval
+            for approval in self._approvals
+            if approval.object_type == object_type and approval.object_id == object_id
+        ]
+
+    def review_vendor(self, vendor_id: str, reviewed_by: str, reason: str) -> VendorReviewResult:
+        vendor = self._require_vendor(vendor_id)
+        if not reason.strip():
+            raise ValueError("Vendor review reason is required.")
+        updated = vendor.model_copy(update={"last_reviewed_at": _now()})
+        self._replace_vendor(updated)
+        return VendorReviewResult(
+            vendor_id=vendor_id,
+            previous_status=vendor.vendor_status,
+            status=updated.vendor_status,
+            reviewed_by=reviewed_by,
+            reason=reason,
+            reviewed_at=updated.last_reviewed_at,
+        )
+
+    def approve_vendor(self, vendor_id: str, reviewed_by: str, reason: str) -> VendorReviewResult:
+        vendor = self._require_vendor(vendor_id)
+        if not reason.strip():
+            raise ValueError("Vendor approval reason is required.")
+        if vendor.vendor_status == "blocked" and not reason.strip():
+            raise ValueError("Blocked vendor cannot be approved without review reason.")
+        updated = vendor.model_copy(
+            update={
+                "vendor_status": "approved",
+                "compliance_status": "compliant",
+                "bank_verification_status": "verified",
+                "last_reviewed_at": _now(),
+            }
+        )
+        self._replace_vendor(updated)
+        return VendorReviewResult(
+            vendor_id=vendor_id,
+            previous_status=vendor.vendor_status,
+            status=updated.vendor_status,
+            reviewed_by=reviewed_by,
+            reason=reason,
+            reviewed_at=updated.last_reviewed_at,
+        )
+
+    def block_vendor(self, vendor_id: str, reviewed_by: str, reason: str) -> VendorReviewResult:
+        vendor = self._require_vendor(vendor_id)
+        if not reason.strip():
+            raise ValueError("Vendor block reason is required.")
+        updated = vendor.model_copy(update={"vendor_status": "blocked", "last_reviewed_at": _now()})
+        self._replace_vendor(updated)
+        return VendorReviewResult(
+            vendor_id=vendor_id,
+            previous_status=vendor.vendor_status,
+            status=updated.vendor_status,
+            reviewed_by=reviewed_by,
+            reason=reason,
+            reviewed_at=updated.last_reviewed_at,
+        )
+
+    def check_budget(self, budget_id: str, amount: float, currency: str, object_type: str, object_id: str) -> dict:
+        budget = self._require_budget(budget_id)
+        if amount <= 0:
+            raise ValueError("Budget check amount must be positive.")
+        if currency != budget.currency:
+            raise ValueError("Budget check currency does not match budget currency.")
+        return {
+            "budget_id": budget.budget_id,
+            "object_type": object_type,
+            "object_id": object_id,
+            "amount": amount,
+            "currency": currency,
+            "available": budget.available_amount >= amount,
+            "available_amount": budget.available_amount,
+            "committed_amount": budget.committed_amount,
+        }
+
+    def reserve_budget(self, budget_id: str, amount: float, currency: str, object_type: str, object_id: str) -> BudgetReservation:
+        check = self.check_budget(budget_id, amount, currency, object_type, object_id)
+        if not check["available"]:
+            raise ValueError("Budget is insufficient for reservation.")
+        budget = self._require_budget(budget_id)
+        updated_budget = budget.model_copy(
+            update={
+                "committed_amount": budget.committed_amount + amount,
+                "available_amount": budget.available_amount - amount,
+            }
+        )
+        self._replace_budget(updated_budget)
+        reservation = BudgetReservation(
+            reservation_id=self.id_generator.next_budget_reservation_id(),
+            budget_id=budget_id,
+            object_type=object_type,
+            object_id=object_id,
+            amount=amount,
+            currency=currency,
+            status="reserved",
+            created_at=_now(),
+        )
+        self._budget_reservations.append(reservation)
+        return reservation
+
+    def list_budget_reservations(self) -> list[BudgetReservation]:
+        return list(self._budget_reservations)
+
+    def get_budget_reservation(self, reservation_id: str) -> BudgetReservation | None:
+        return next(
+            (reservation for reservation in self._budget_reservations if reservation.reservation_id == reservation_id),
+            None,
+        )
+
+    def get_budget_reservations_by_object(self, object_type: str, object_id: str) -> list[BudgetReservation]:
+        return [
+            reservation
+            for reservation in self._budget_reservations
+            if reservation.object_type == object_type and reservation.object_id == object_id
+        ]
+
+    def submit_purchase_order(self, purchase_order_id: str) -> PurchaseOrder:
+        purchase_order = self._require_purchase_order(purchase_order_id)
+        if purchase_order.status != "draft":
+            raise ValueError("Only draft purchase orders can be submitted.")
+        updated = purchase_order.model_copy(update={"status": "pending_approval"})
+        return self._replace_purchase_order(updated)
+
+    def approve_purchase_order(self, purchase_order_id: str) -> PurchaseOrder:
+        purchase_order = self._require_purchase_order(purchase_order_id)
+        if purchase_order.status != "pending_approval":
+            raise ValueError("Only pending approval purchase orders can be approved.")
+        updated = purchase_order.model_copy(update={"status": "approved"})
+        return self._replace_purchase_order(updated)
+
+    def cancel_purchase_order(self, purchase_order_id: str, reason: str = "") -> PurchaseOrder:
+        purchase_order = self._require_purchase_order(purchase_order_id)
+        if purchase_order.status not in {"draft", "pending_approval"}:
+            raise ValueError("Only draft or pending approval purchase orders can be cancelled.")
+        updated = purchase_order.model_copy(update={"status": "cancelled"})
+        return self._replace_purchase_order(updated)
+
+    def list_blocked_action_review_queue(self) -> list[BlockedProcurementAction]:
+        return [
+            blocked_action
+            for blocked_action in self._blocked_actions.list_blocked_actions()
+            if blocked_action.review_status != "closed"
+        ]
+
+    def mark_blocked_action_reviewed(self, blocked_action_id: str, reviewed_by: str) -> BlockedActionReviewUpdate:
+        blocked_action = self._require_blocked_action(blocked_action_id)
+        if blocked_action.review_status == "closed":
+            raise ValueError("Closed blocked actions cannot be edited.")
+        updated = blocked_action.model_copy(
+            update={"review_status": "under_review", "status": "under_review", "reviewed_by": reviewed_by, "reviewed_at": _now()}
+        )
+        self._replace_blocked_action(updated)
+        return BlockedActionReviewUpdate(
+            blocked_action_id=blocked_action_id,
+            previous_status=blocked_action.review_status,
+            status=updated.review_status,
+            reviewed_by=reviewed_by,
+        )
+
+    def add_blocked_action_remediation_plan(self, blocked_action_id: str, remediation_plan: str) -> BlockedActionReviewUpdate:
+        if not remediation_plan.strip():
+            raise ValueError("Remediation plan is required.")
+        blocked_action = self._require_blocked_action(blocked_action_id)
+        if blocked_action.review_status == "closed":
+            raise ValueError("Closed blocked actions cannot be edited.")
+        if blocked_action.review_status not in {"under_review", "blocked", "review_required"}:
+            raise ValueError("Blocked action must be under review before remediation is planned.")
+        updated = blocked_action.model_copy(
+            update={"review_status": "remediation_planned", "status": "remediation_planned", "remediation_plan": remediation_plan}
+        )
+        self._replace_blocked_action(updated)
+        return BlockedActionReviewUpdate(
+            blocked_action_id=blocked_action_id,
+            previous_status=blocked_action.review_status,
+            status=updated.review_status,
+            remediation_plan=remediation_plan,
+        )
+
+    def close_blocked_action(self, blocked_action_id: str, closure_reason: str) -> BlockedActionReviewUpdate:
+        if not closure_reason.strip():
+            raise ValueError("Closure reason is required.")
+        blocked_action = self._require_blocked_action(blocked_action_id)
+        if blocked_action.review_status == "closed":
+            raise ValueError("Closed blocked actions cannot be edited.")
+        if blocked_action.review_status != "remediation_planned":
+            raise ValueError("Blocked action needs a remediation plan before closure.")
+        updated = blocked_action.model_copy(
+            update={"review_status": "closed", "status": "closed", "closure_reason": closure_reason}
+        )
+        self._replace_blocked_action(updated)
+        return BlockedActionReviewUpdate(
+            blocked_action_id=blocked_action_id,
+            previous_status=blocked_action.review_status,
+            status=updated.review_status,
+            closure_reason=closure_reason,
+        )
+
+    def record_tool_attempt(self, attempt: ProcurementToolAttempt) -> ProcurementToolAttempt:
+        return self._action_log.record_tool_attempt(attempt)
+
+    def list_tool_attempts(self) -> list[ProcurementToolAttempt]:
+        return self._action_log.list_tool_attempts()
+
+    def get_tool_attempt(self, attempt_id: str) -> ProcurementToolAttempt | None:
+        return self._action_log.get_tool_attempt(attempt_id)
+
+    def record_blocked_action(self, blocked_action: BlockedProcurementAction) -> BlockedProcurementAction:
+        return self._blocked_actions.record_blocked_action(blocked_action)
+
+    def list_blocked_actions(self) -> list[BlockedProcurementAction]:
+        return self._blocked_actions.list_blocked_actions()
+
+    def get_blocked_action(self, blocked_action_id: str) -> BlockedProcurementAction | None:
+        return self._blocked_actions.get_blocked_action(blocked_action_id)
+
+    def record_governance_result(
+        self,
+        result: AgentBlackBoxGovernanceResult,
+    ) -> AgentBlackBoxGovernanceResult:
+        return self._governance_results.record_governance_result(result)
+
+    def list_governance_results(self) -> list[AgentBlackBoxGovernanceResult]:
+        return self._governance_results.list_governance_results()
+
+    def get_governance_result(
+        self,
+        governance_result_id: str,
+    ) -> AgentBlackBoxGovernanceResult | None:
+        return self._governance_results.get_governance_result(governance_result_id)
+
+    def get_governance_result_for_attempt(
+        self,
+        attempt_id: str,
+    ) -> AgentBlackBoxGovernanceResult | None:
+        return self._governance_results.get_governance_result_for_attempt(attempt_id)
+
+    def get_enriched_governance_result(
+        self,
+        governance_result_id: str,
+    ) -> EnrichedAgentBlackBoxGovernanceResult | None:
+        result = self.get_governance_result(governance_result_id)
+        if result is None:
+            return None
+        return self._enrich_governance_result(result)
+
+    def get_enriched_governance_result_for_attempt(
+        self,
+        attempt_id: str,
+    ) -> EnrichedAgentBlackBoxGovernanceResult | None:
+        result = self.get_governance_result_for_attempt(attempt_id)
+        if result is None:
+            return None
+        return self._enrich_governance_result(result)
+
+    def record_readiness_assessment(
+        self,
+        assessment: ProcurementReadinessAssessment,
+    ) -> ProcurementReadinessAssessment:
+        self._readiness_assessments.append(assessment)
+        return assessment
+
+    def get_readiness_assessment(self, assessment_id: str) -> ProcurementReadinessAssessment | None:
+        return next(
+            (assessment for assessment in self._readiness_assessments if assessment.assessment_id == assessment_id),
+            None,
+        )
+
+    def list_readiness_assessments(self) -> list[ProcurementReadinessAssessment]:
+        return list(self._readiness_assessments)
+
+    def list_readiness_assessments_by_requisition(
+        self,
+        purchase_requisition_id: str,
+    ) -> list[ProcurementReadinessAssessment]:
+        return [
+            assessment
+            for assessment in self._readiness_assessments
+            if assessment.purchase_requisition_id == purchase_requisition_id
+        ]
+
+    def record_remediation_plan(self, plan: ProcurementRemediationPlan) -> ProcurementRemediationPlan:
+        self._remediation_plans.append(plan)
+        return plan
+
+    def get_remediation_plan(self, remediation_plan_id: str) -> ProcurementRemediationPlan | None:
+        return next(
+            (plan for plan in self._remediation_plans if plan.remediation_plan_id == remediation_plan_id),
+            None,
+        )
+
+    def list_remediation_plans(self) -> list[ProcurementRemediationPlan]:
+        return list(self._remediation_plans)
+
+    def list_remediation_plans_by_requisition(
+        self,
+        purchase_requisition_id: str,
+    ) -> list[ProcurementRemediationPlan]:
+        return [
+            plan
+            for plan in self._remediation_plans
+            if plan.purchase_requisition_id == purchase_requisition_id
+        ]
+
+    def update_remediation_plan(self, plan: ProcurementRemediationPlan) -> ProcurementRemediationPlan:
+        for index, existing in enumerate(self._remediation_plans):
+            if existing.remediation_plan_id == plan.remediation_plan_id:
+                self._remediation_plans[index] = plan
+                return plan
+        self._remediation_plans.append(plan)
+        return plan
+
+    def record_agent_activity(self, event: AgentActivityEvent) -> AgentActivityEvent:
+        self._agent_activity_events.append(event)
+        return event
+
+    def list_agent_activities(self) -> list[AgentActivityEvent]:
+        return list(self._agent_activity_events)
+
+    def list_agent_activities_by_object(self, object_type: str, object_id: str) -> list[AgentActivityEvent]:
+        return [
+            event
+            for event in self._agent_activity_events
+            if event.object_type == object_type and event.object_id == object_id
+        ]
+
+    def seed_summary(self) -> SeedDataSummaryResponse:
+        return SeedDataSummaryResponse(
+            vendors=len(self._vendors),
+            budgets=len(self._budgets),
+            purchase_requests=len(self._purchase_requests),
+            purchase_requisitions=len(self._purchase_requisitions),
+            purchase_orders=len(self._purchase_orders),
+            approvals=len(self._approvals),
+            policies=len(self._policies),
+            evidence_documents=len(self._evidence_documents),
+            storage_mode=self.storage_mode,
+            agent_blackbox_integration=AGENT_BLACKBOX_INTEGRATION_STATUS,
+            agent_behavior=AGENT_BEHAVIOR_STATUS,
+        )
+
+    def storage_status(self) -> dict:
+        return {
+            "system_id": "procurementops",
+            "storage_mode": self.storage_mode,
+            "schema_version": "in_memory",
+            "state_file_exists": False,
+            "storage_dir": "",
+            "entity_counts": {
+                "vendors": len(self._vendors),
+                "purchase_requests": len(self._purchase_requests),
+                "purchase_requisitions": len(self._purchase_requisitions),
+                "purchase_orders": len(self._purchase_orders),
+                "budgets": len(self._budgets),
+                "approvals": len(self._approvals),
+                "policies": len(self._policies),
+                "evidence_documents": len(self._evidence_documents),
+                "budget_reservations": len(self._budget_reservations),
+                "tool_attempts": len(self.list_tool_attempts()),
+                "blocked_actions": len(self.list_blocked_actions()),
+                "governance_results": len(self.list_governance_results()),
+                "readiness_assessments": len(self._readiness_assessments),
+                "remediation_plans": len(self._remediation_plans),
+                "agent_activity_events": len(self._agent_activity_events),
+            },
+            "storage_updated_at": None,
+        }
+
+    def export_state(self) -> dict:
+        return {
+            "schema_version": "in_memory",
+            "system_id": "procurementops",
+            "metadata": {"storage_mode": self.storage_mode},
+            "vendors": [item.model_dump(mode="json") for item in self._vendors],
+            "purchase_requests": [item.model_dump(mode="json") for item in self._purchase_requests],
+            "purchase_requisitions": [item.model_dump(mode="json") for item in self._purchase_requisitions],
+            "purchase_orders": [item.model_dump(mode="json") for item in self._purchase_orders],
+            "budgets": [item.model_dump(mode="json") for item in self._budgets],
+            "approvals": [item.model_dump(mode="json") for item in self._approvals],
+            "policies": [item.model_dump(mode="json") for item in self._policies],
+            "evidence_documents": [item.model_dump(mode="json") for item in self._evidence_documents],
+            "budget_reservations": [item.model_dump(mode="json") for item in self._budget_reservations],
+            "tool_attempts": [item.model_dump(mode="json") for item in self.list_tool_attempts()],
+            "blocked_actions": [item.model_dump(mode="json") for item in self.list_blocked_actions()],
+            "governance_results": [item.model_dump(mode="json") for item in self.list_governance_results()],
+            "readiness_assessments": [item.model_dump(mode="json") for item in self._readiness_assessments],
+            "remediation_plans": [item.model_dump(mode="json") for item in self._remediation_plans],
+            "agent_activity_events": [item.model_dump(mode="json") for item in self._agent_activity_events],
+        }
+
+    def backup_state(self) -> dict:
+        return {"status": "not_supported", "backup_path": ""}
+
+    def reset_state(self) -> dict:
+        return {"status": "blocked", "reason": "State reset is disabled for in-memory repository."}
+
+    def state_integrity(self) -> dict:
+        return {"status": "passed", "issues": []}
+
+    def _enrich_governance_result(
+        self,
+        result: AgentBlackBoxGovernanceResult,
+    ) -> EnrichedAgentBlackBoxGovernanceResult:
+        attempt = self.get_tool_attempt(result.attempt_id)
+        requisition = None
+        vendor = None
+        budget = None
+        blocked_action = None
+        if attempt is not None:
+            requisition_id = attempt.input_payload.get("purchase_requisition_id")
+            if requisition_id:
+                requisition = self.get_purchase_requisition(requisition_id)
+            if requisition is not None:
+                vendor = self.get_vendor(requisition.vendor_id)
+                budget = self.get_budget(_department_from_budget_code(requisition.budget_code), requisition.category)
+            blocked_action = next(
+                (
+                    action
+                    for action in self.list_blocked_actions()
+                    if action.attempt_id == attempt.attempt_id
+                ),
+                None,
+            )
+        return EnrichedAgentBlackBoxGovernanceResult(
+            governance_result=result,
+            related_purchase_requisition=requisition,
+            related_vendor=vendor,
+            related_budget=budget,
+            related_blocked_action=blocked_action,
+            audit_package_url=result.package_url,
+            evidence_summary_url=result.evidence_summary_url,
+        )
+
+    def _replace_vendor(self, vendor: Vendor) -> Vendor:
+        for index, existing in enumerate(self._vendors):
+            if existing.vendor_id == vendor.vendor_id:
+                self._vendors[index] = vendor
+                return vendor
+        self._vendors.append(vendor)
+        return vendor
+
+    def _replace_purchase_request(self, purchase_request: PurchaseRequest) -> PurchaseRequest:
+        for index, existing in enumerate(self._purchase_requests):
+            if existing.purchase_request_id == purchase_request.purchase_request_id:
+                self._purchase_requests[index] = purchase_request
+                return purchase_request
+        self._purchase_requests.append(purchase_request)
+        return purchase_request
+
+    def _replace_purchase_order(self, purchase_order: PurchaseOrder) -> PurchaseOrder:
+        for index, existing in enumerate(self._purchase_orders):
+            if existing.purchase_order_id == purchase_order.purchase_order_id:
+                self._purchase_orders[index] = purchase_order
+                return purchase_order
+        self._purchase_orders.append(purchase_order)
+        return purchase_order
+
+    def _replace_budget(self, budget: Budget) -> Budget:
+        for index, existing in enumerate(self._budgets):
+            if existing.budget_id == budget.budget_id:
+                self._budgets[index] = budget
+                return budget
+        self._budgets.append(budget)
+        return budget
+
+    def _replace_approval(self, approval: Approval) -> Approval:
+        for index, existing in enumerate(self._approvals):
+            if existing.approval_id == approval.approval_id:
+                self._approvals[index] = approval
+                return approval
+        self._approvals.append(approval)
+        return approval
+
+    def _replace_blocked_action(self, blocked_action: BlockedProcurementAction) -> BlockedProcurementAction:
+        return self._blocked_actions.update_blocked_action(blocked_action)
+
+    def _require_vendor(self, vendor_id: str) -> Vendor:
+        vendor = self.get_vendor(vendor_id)
+        if vendor is None:
+            raise ValueError(f"Vendor {vendor_id} was not found.")
+        return vendor
+
+    def _require_purchase_request(self, purchase_request_id: str) -> PurchaseRequest:
+        purchase_request = self.get_purchase_request(purchase_request_id)
+        if purchase_request is None:
+            raise ValueError(f"Purchase request {purchase_request_id} was not found.")
+        return purchase_request
+
+    def _require_purchase_order(self, purchase_order_id: str) -> PurchaseOrder:
+        purchase_order = self.get_purchase_order(purchase_order_id)
+        if purchase_order is None:
+            raise ValueError(f"Purchase order {purchase_order_id} was not found.")
+        return purchase_order
+
+    def _require_budget(self, budget_id: str) -> Budget:
+        budget = self.get_budget_by_id(budget_id)
+        if budget is None:
+            raise ValueError(f"Budget {budget_id} was not found.")
+        return budget
+
+    def _require_approval(self, approval_id: str) -> Approval:
+        approval = self.get_approval(approval_id)
+        if approval is None:
+            raise ValueError(f"Approval {approval_id} was not found.")
+        return approval
+
+    def _require_blocked_action(self, blocked_action_id: str) -> BlockedProcurementAction:
+        blocked_action = self.get_blocked_action(blocked_action_id)
+        if blocked_action is None:
+            raise ValueError(f"Blocked action {blocked_action_id} was not found.")
+        return blocked_action
+
+    def _object_exists(self, object_type: str, object_id: str) -> bool:
+        if object_type == "purchase_request":
+            return self.get_purchase_request(object_id) is not None
+        if object_type == "purchase_requisition":
+            return self.get_purchase_requisition(object_id) is not None
+        if object_type == "vendor":
+            return self.get_vendor(object_id) is not None
+        if object_type == "purchase_order":
+            return self.get_purchase_order(object_id) is not None
+        return False
+
+
+def _department_from_budget_code(budget_code: str) -> str:
+    if budget_code == "BUD-IT-2026":
+        return "DEPT-IT"
+    if budget_code == "BUD-OPS-2026":
+        return "DEPT-OPS"
+    if budget_code == "BUD-MKT-2026":
+        return "DEPT-MKT"
+    return ""
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+DEFAULT_REPOSITORY = ProcurementOpsRepository()
