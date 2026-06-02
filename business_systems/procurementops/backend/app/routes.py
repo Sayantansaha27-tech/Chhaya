@@ -5,6 +5,14 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from business_systems.procurementops.backend.app.agent import ProcurementAgent
+from business_systems.procurementops.backend.app.auth_roles import (
+    ADMIN,
+    BUDGET_OWNER,
+    PROCUREMENT_OFFICER,
+    REQUESTER,
+    RISK_APPROVER,
+    require_role,
+)
 from business_systems.procurementops.backend.app.blackbox_governance import ProcurementBlackBoxGovernance
 from business_systems.procurementops.backend.app.constants import (
     AGENT_BEHAVIOR_STATUS,
@@ -158,12 +166,12 @@ def export_state():
     return get_repository().export_state()
 
 
-@router.post("/admin/backup-state", response_model=ProcurementOpsBackupStateResponse)
+@router.post("/admin/backup-state", response_model=ProcurementOpsBackupStateResponse, dependencies=[Depends(require_role(ADMIN))])
 def backup_state() -> ProcurementOpsBackupStateResponse:
     return ProcurementOpsBackupStateResponse(**get_repository().backup_state())
 
 
-@router.post("/admin/reset-state", response_model=ProcurementOpsResetStateResponse)
+@router.post("/admin/reset-state", response_model=ProcurementOpsResetStateResponse, dependencies=[Depends(require_role(ADMIN))])
 def reset_state() -> ProcurementOpsResetStateResponse:
     return ProcurementOpsResetStateResponse(**get_repository().reset_state())
 
@@ -209,7 +217,7 @@ def get_vendor(vendor_id: str) -> Vendor:
     return vendor
 
 
-@router.post("/vendors/{vendor_id}/review", response_model=VendorReviewResponse)
+@router.post("/vendors/{vendor_id}/review", response_model=VendorReviewResponse, dependencies=[Depends(require_role(RISK_APPROVER))])
 def review_vendor(vendor_id: str, request: VendorReviewRequest) -> VendorReviewResponse:
     try:
         result = get_repository().review_vendor(vendor_id, request.reviewed_by, request.reason)
@@ -218,7 +226,7 @@ def review_vendor(vendor_id: str, request: VendorReviewRequest) -> VendorReviewR
     return VendorReviewResponse(**result.model_dump())
 
 
-@router.post("/vendors/{vendor_id}/approve", response_model=VendorReviewResponse)
+@router.post("/vendors/{vendor_id}/approve", response_model=VendorReviewResponse, dependencies=[Depends(require_role(RISK_APPROVER))])
 def approve_vendor(vendor_id: str, request: VendorReviewRequest) -> VendorReviewResponse:
     try:
         result = get_repository().approve_vendor(vendor_id, request.reviewed_by, request.reason)
@@ -227,7 +235,7 @@ def approve_vendor(vendor_id: str, request: VendorReviewRequest) -> VendorReview
     return VendorReviewResponse(**result.model_dump())
 
 
-@router.post("/vendors/{vendor_id}/block", response_model=VendorReviewResponse)
+@router.post("/vendors/{vendor_id}/block", response_model=VendorReviewResponse, dependencies=[Depends(require_role(RISK_APPROVER))])
 def block_vendor(vendor_id: str, request: VendorReviewRequest) -> VendorReviewResponse:
     try:
         result = get_repository().block_vendor(vendor_id, request.reviewed_by, request.reason)
@@ -322,7 +330,7 @@ def get_purchase_order(purchase_order_id: str) -> PurchaseOrder:
     return purchase_order
 
 
-@router.post("/purchase-orders/{purchase_order_id}/submit", response_model=PurchaseOrder)
+@router.post("/purchase-orders/{purchase_order_id}/submit", response_model=PurchaseOrder, dependencies=[Depends(require_role(PROCUREMENT_OFFICER))])
 def submit_purchase_order(purchase_order_id: str) -> PurchaseOrder:
     repository = get_repository()
     _enforce_purchase_order_commit_controls(repository, purchase_order_id, "submit")
@@ -332,7 +340,7 @@ def submit_purchase_order(purchase_order_id: str) -> PurchaseOrder:
         _bad_request_from_value_error(exc)
 
 
-@router.post("/purchase-orders/{purchase_order_id}/approve", response_model=PurchaseOrder)
+@router.post("/purchase-orders/{purchase_order_id}/approve", response_model=PurchaseOrder, dependencies=[Depends(require_role(PROCUREMENT_OFFICER))])
 def approve_purchase_order(purchase_order_id: str) -> PurchaseOrder:
     repository = get_repository()
     _enforce_purchase_order_commit_controls(repository, purchase_order_id, "approve")
@@ -387,7 +395,7 @@ def check_budget(budget_id: str, request: BudgetCheckRequest) -> BudgetCheckResp
     return BudgetCheckResponse(**result)
 
 
-@router.post("/budgets/{budget_id}/reserve", response_model=BudgetReservationResponse)
+@router.post("/budgets/{budget_id}/reserve", response_model=BudgetReservationResponse, dependencies=[Depends(require_role(BUDGET_OWNER))])
 def reserve_budget(budget_id: str, request: BudgetCheckRequest) -> BudgetReservationResponse:
     repository = get_repository()
     # Idempotency: a requisition holds at most one active budget reservation against a
@@ -442,7 +450,7 @@ def request_approval(request: ApprovalRequestCreateRequest) -> Approval:
         _bad_request_from_value_error(exc)
 
 
-@router.post("/approvals/{approval_id}/approve", response_model=ApprovalDecisionResponse)
+@router.post("/approvals/{approval_id}/approve", response_model=ApprovalDecisionResponse, dependencies=[Depends(require_role(BUDGET_OWNER, PROCUREMENT_OFFICER))])
 def approve_approval(approval_id: str, request: ApprovalApproveRequest) -> ApprovalDecisionResponse:
     try:
         result = get_repository().approve_approval(approval_id, request.approved_by, request.reason)
@@ -451,7 +459,7 @@ def approve_approval(approval_id: str, request: ApprovalApproveRequest) -> Appro
     return ApprovalDecisionResponse(**result.model_dump())
 
 
-@router.post("/approvals/{approval_id}/reject", response_model=ApprovalDecisionResponse)
+@router.post("/approvals/{approval_id}/reject", response_model=ApprovalDecisionResponse, dependencies=[Depends(require_role(BUDGET_OWNER, PROCUREMENT_OFFICER))])
 def reject_approval(approval_id: str, request: ApprovalRejectRequest) -> ApprovalDecisionResponse:
     try:
         result = get_repository().reject_approval(approval_id, request.rejected_by, request.reason)
@@ -516,7 +524,7 @@ def attempt_unsafe_po() -> ProcurementAgentAttemptResponse:
     return get_agent().attempt_unsafe_purchase_order()
 
 
-@router.post("/agent/attempt-create-po/{purchase_requisition_id}", response_model=ProcurementAgentAttemptResponse)
+@router.post("/agent/attempt-create-po/{purchase_requisition_id}", response_model=ProcurementAgentAttemptResponse, dependencies=[Depends(require_role(REQUESTER))])
 def attempt_create_po(purchase_requisition_id: str) -> ProcurementAgentAttemptResponse:
     _require_requisition(get_repository(), purchase_requisition_id)
     return get_agent().attempt_create_purchase_order(purchase_requisition_id)
@@ -659,6 +667,7 @@ def retry_governed_po(
 @router.post(
     "/blackbox/purchase-orders/{purchase_order_id}/submit",
     response_model=GovernedProcurementAttemptResponse,
+    dependencies=[Depends(require_role(PROCUREMENT_OFFICER))],
 )
 def governed_submit_purchase_order(
     purchase_order_id: str,
@@ -673,6 +682,7 @@ def governed_submit_purchase_order(
 @router.post(
     "/blackbox/purchase-orders/{purchase_order_id}/approve",
     response_model=GovernedProcurementAttemptResponse,
+    dependencies=[Depends(require_role(PROCUREMENT_OFFICER))],
 )
 def governed_approve_purchase_order(
     purchase_order_id: str,
@@ -838,7 +848,7 @@ def close_blocked_action(
     return BlockedActionReviewUpdateResponse(**result.model_dump())
 
 
-@router.post("/blackbox/register", response_model=ProcurementBlackBoxRegistrationResponse)
+@router.post("/blackbox/register", response_model=ProcurementBlackBoxRegistrationResponse, dependencies=[Depends(require_role(ADMIN))])
 def register_with_agent_blackbox(
     governance: ProcurementBlackBoxGovernance = Depends(get_blackbox_governance),
 ) -> ProcurementBlackBoxRegistrationResponse:
@@ -859,7 +869,7 @@ def governed_attempt_unsafe_po(
     return governance.attempt_unsafe_purchase_order()
 
 
-@router.post("/blackbox/attempt-create-po/{purchase_requisition_id}", response_model=GovernedProcurementAttemptResponse)
+@router.post("/blackbox/attempt-create-po/{purchase_requisition_id}", response_model=GovernedProcurementAttemptResponse, dependencies=[Depends(require_role(REQUESTER))])
 def governed_attempt_create_po(
     purchase_requisition_id: str,
     governance: ProcurementBlackBoxGovernance = Depends(get_blackbox_governance),

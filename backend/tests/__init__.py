@@ -15,3 +15,4 @@ os.environ.setdefault("AGENT_BLACKBOX_STORAGE_MODE", "local_json")
 os.environ.setdefault("PROCUREMENTOPS_STORAGE_MODE", "local_json")
 # Keep the API-key auth gate open in tests (empty == disabled) regardless of dev .env.
 os.environ.setdefault("CHHAYA_API_KEY", "")
+os.environ.setdefault("CHHAYA_API_KEYS", "")

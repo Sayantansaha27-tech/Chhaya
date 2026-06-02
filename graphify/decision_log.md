@@ -769,3 +769,10 @@
 - Decision: A requisition holds at most one active budget reservation against a budget; a retry/double-submit returns the existing reservation instead of creating a duplicate and double-debiting. Unknown requisition on create-attempt routes returns a clean 404.
 - Reason: Scenario testing showed repeat reserves double-committed budget; client retries must be safe.
 - Status: Locked.
+
+## DEC-111 - Role-Based Authorization / Segregation Of Duties
+
+- Date: 2026-06-02
+- Decision: Resolve the Q34 residual. `shared/auth.py` maps API keys to roles (single `CHHAYA_API_KEY` = all-roles superkey; additional role-scoped keys via `CHHAYA_API_KEYS`); the middleware accepts any valid key (authentication), and `business_systems/procurementops/.../auth_roles.py` `require_role` enforces per-route roles (authorization). ProcurementOps roles: requester, budget_owner, procurement_officer, risk_approver, admin. SoD-critical routes (control grants, PO commits, initiation, admin) require the appropriate role, so a single identity can no longer both attempt a PO and satisfy its controls.
+- Reason: Governance decides whether an action is safe; authorization decides who may act. Enforced only when a key is configured (tests stay open); the superkey keeps the console/E2E working.
+- Status: Locked.

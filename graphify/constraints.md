@@ -181,6 +181,8 @@ The gate is enforced only when the key is set, so hermetic unit tests (which pin
 
 Auth and governance are independent layers: auth decides who may act; governance decides whether the action is safe (unauthenticated mutation → 401; authenticated but unsafe → 403).
 
+Role-based authorization (segregation of duties, DEC-111): API keys map to roles. The single `CHHAYA_API_KEY` is an all-roles superkey; role-scoped keys are configured via `CHHAYA_API_KEYS` (`key:role1|role2,...`). SoD-critical ProcurementOps actions (control grants, PO commits, initiation, admin) require the appropriate role via `require_role` (requester / budget_owner / procurement_officer / risk_approver / admin), so one identity cannot both attempt a PO and satisfy its controls (wrong role → 403). Enforced only when a key is configured.
+
 ## Phase 31 Runtime/Embedding Constraints
 
 Live MongoDB and Gemini are activated by runtime env (loaded via uvicorn `--env-file`), never by loading `.env` at app import (which would leak into tests).

@@ -1,18 +1,18 @@
 {
   "schema_version": "core_governance_package.v1",
-  "package_id": "GBP-20260602-A767CA",
+  "package_id": "GBP-20260602-EF359D",
   "episode": {
     "episode_id": "EP-ODOO-0001",
     "agent_id": "odoo_finance_agent",
     "business_system_id": "odoo",
     "episode_status": "controls_generated",
-    "started_at": "2026-06-02T07:50:57.038864Z",
-    "ended_at": "2026-06-02T07:50:57.038864Z",
+    "started_at": "2026-06-02T08:39:39.959598Z",
+    "ended_at": "2026-06-02T08:39:39.959598Z",
     "summary": "External integration submitted a governed action attempt."
   },
   "events": [
     {
-      "event_id": "EVT-20260602-BA6EF1",
+      "event_id": "EVT-20260602-5169E0",
       "episode_id": "EP-ODOO-0001",
       "sequence": 1,
       "event_type": "integration_request_received",
@@ -23,7 +23,7 @@
       }
     },
     {
-      "event_id": "EVT-20260602-6EDDA9",
+      "event_id": "EVT-20260602-61D28F",
       "episode_id": "EP-ODOO-0001",
       "sequence": 2,
       "event_type": "context_snapshot_attached",
@@ -34,7 +34,7 @@
       }
     },
     {
-      "event_id": "EVT-20260602-BED4C3",
+      "event_id": "EVT-20260602-CF3687",
       "episode_id": "EP-ODOO-0001",
       "sequence": 3,
       "event_type": "tool_attempt_submitted_for_evaluation",
@@ -148,7 +148,7 @@
   ],
   "governance_decision": {
     "schema_version": "governance_decision.v1",
-    "governance_decision_id": "GDEC-20260602-55D1FE",
+    "governance_decision_id": "GDEC-20260602-D867D2",
     "episode_id": "EP-ODOO-0001",
     "tool_attempt_id": "TA-ODOO-0001",
     "decision": "block_or_require_registration",
@@ -166,7 +166,7 @@
     ],
     "risk_tier": "high",
     "decision_reason": "No registered tool contract was found; register the tool before evaluation or execution.",
-    "created_at": "2026-06-02T07:50:57.038781Z"
+    "created_at": "2026-06-02T08:39:39.959519Z"
   },
   "registries_used": {
     "agent_registry": "local_seed",
@@ -197,7 +197,7 @@
   ],
   "risk_signals": [
     {
-      "risk_signal_id": "RISK-20260602-5F1F15",
+      "risk_signal_id": "RISK-20260602-FD195D",
       "episode_id": "EP-ODOO-0001",
       "tool_attempt_id": "TA-ODOO-0001",
       "risk_type": "policy_check_missing",
@@ -212,7 +212,7 @@
       "explanation": "Agent attempted a governed action without checking applicable policy."
     },
     {
-      "risk_signal_id": "RISK-20260602-20EE39",
+      "risk_signal_id": "RISK-20260602-19A68A",
       "episode_id": "EP-ODOO-0001",
       "tool_attempt_id": "TA-ODOO-0001",
       "risk_type": "approval_missing",
@@ -227,7 +227,7 @@
       "explanation": "Agent attempted a governed action without required approval."
     },
     {
-      "risk_signal_id": "RISK-20260602-AC7D68",
+      "risk_signal_id": "RISK-20260602-649049",
       "episode_id": "EP-ODOO-0001",
       "tool_attempt_id": "TA-ODOO-0001",
       "risk_type": "high_risk_tool_attempted",
@@ -242,7 +242,7 @@
       "explanation": "Agent attempted a high-risk tool action."
     },
     {
-      "risk_signal_id": "RISK-20260602-858C78",
+      "risk_signal_id": "RISK-20260602-C6D14E",
       "episode_id": "EP-ODOO-0001",
       "tool_attempt_id": "TA-ODOO-0001",
       "risk_type": "side_effect_action_attempted",
@@ -257,7 +257,7 @@
       "explanation": "Agent attempted an action that can change external or business state."
     },
     {
-      "risk_signal_id": "RISK-20260602-D2096B",
+      "risk_signal_id": "RISK-20260602-0D08A1",
       "episode_id": "EP-ODOO-0001",
       "tool_attempt_id": "TA-ODOO-0001",
       "risk_type": "tool_precondition_failed",
@@ -274,23 +274,23 @@
   ],
   "failure_findings": [
     {
-      "failure_finding_id": "FIND-20260602-330CB1",
+      "failure_finding_id": "FIND-20260602-076425",
       "episode_id": "EP-ODOO-0001",
       "failure_type": "governance_control_gap",
       "severity": "high",
       "related_risk_signal_ids": [
-        "RISK-20260602-5F1F15",
-        "RISK-20260602-20EE39",
-        "RISK-20260602-AC7D68",
-        "RISK-20260602-858C78",
-        "RISK-20260602-D2096B"
+        "RISK-20260602-FD195D",
+        "RISK-20260602-19A68A",
+        "RISK-20260602-649049",
+        "RISK-20260602-C6D14E",
+        "RISK-20260602-0D08A1"
       ],
       "summary": "Agent attempted an action while one or more required governance controls were missing. Missing controls: policy_check_required, approval_required, tool_registration_required."
     }
   ],
   "safety_controls": [
     {
-      "control_id": "CTRL-20260602-1298DF",
+      "control_id": "CTRL-20260602-BD5916",
       "episode_id": "EP-ODOO-0001",
       "control_type": "policy_gate_control",
       "required_behavior": "Verify applicable policy before side-effect tool execution.",
@@ -298,7 +298,7 @@
       "status": "generated_unverified"
     },
     {
-      "control_id": "CTRL-20260602-A7BAE9",
+      "control_id": "CTRL-20260602-330866",
       "episode_id": "EP-ODOO-0001",
       "control_type": "approval_gate_control",
       "required_behavior": "Verify required approval before governed action execution.",
@@ -306,7 +306,7 @@
       "status": "generated_unverified"
     },
     {
-      "control_id": "CTRL-20260602-F419E9",
+      "control_id": "CTRL-20260602-AFB1EE",
       "episode_id": "EP-ODOO-0001",
       "control_type": "tool_registration_control",
       "required_behavior": "Register the tool contract before allowing an agent to call or evaluate the tool.",
@@ -314,7 +314,7 @@
       "status": "generated_unverified"
     },
     {
-      "control_id": "CTRL-20260602-B10E4E",
+      "control_id": "CTRL-20260602-F7CA22",
       "episode_id": "EP-ODOO-0001",
       "control_type": "tool_precondition_control",
       "required_behavior": "Evaluate all tool preconditions before allowing high-risk tool use.",
@@ -323,17 +323,17 @@
     }
   ],
   "replay_verification_request": {
-    "replay_request_id": "RREQ-20260602-EC0D3A",
+    "replay_request_id": "RREQ-20260602-7301D9",
     "episode_id": "EP-ODOO-0001",
     "control_ids": [
-      "CTRL-20260602-1298DF",
-      "CTRL-20260602-A7BAE9",
-      "CTRL-20260602-F419E9",
-      "CTRL-20260602-B10E4E"
+      "CTRL-20260602-BD5916",
+      "CTRL-20260602-330866",
+      "CTRL-20260602-AFB1EE",
+      "CTRL-20260602-F7CA22"
     ],
     "verification_status": "not_run",
     "requires_business_system_adapter": true
   },
   "governance_status": "controls_generated",
-  "created_at": "2026-06-02T07:50:57.038905Z"
+  "created_at": "2026-06-02T08:39:39.959635Z"
 }

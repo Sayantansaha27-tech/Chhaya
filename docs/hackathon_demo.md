@@ -50,6 +50,16 @@ NEXT_PUBLIC_CHHAYA_API_KEY=<same-secret>
 when `CHHAYA_API_KEY` is set (so unit tests, which run without it, stay open). The frontend,
 the ProcurementOps→Agent BlackBox inter-service client, and the E2E harness all forward the key.
 
+**Role-based authorization (segregation of duties):** `CHHAYA_API_KEY` is the all-roles
+superkey (used by the console/E2E). Configure role-scoped keys with `CHHAYA_API_KEYS`
+(`key:role1|role2,...`) to enforce SoD — a `requester` key can attempt a PO but is `403`'d
+on approving the vendor, granting approvals, reserving budget, or committing the PO. Roles:
+`requester`, `budget_owner`, `procurement_officer`, `risk_approver`, `admin`. Example:
+
+```
+CHHAYA_API_KEYS=req-key:requester,bud-key:budget_owner,proc-key:procurement_officer,risk-key:risk_approver,admin-key:admin
+```
+
 ## Start the system
 
 ```bash

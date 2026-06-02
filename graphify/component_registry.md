@@ -1571,6 +1571,12 @@ Planned future UI work should extend the command center rather than resurrect th
 
 ### ApiKeyAuthMiddleware
 
-- Status: Implemented for Phase 31
+- Status: Implemented for Phase 31; extended 2026-06-02 with role-mapped keys
 - File: `shared/auth.py`
-- Purpose: Gates all mutating requests (POST/PUT/PATCH/DELETE) on both apps behind `CHHAYA_API_KEY` (`X-API-Key`/bearer); reads/health open; enforced only when the key is set. Key forwarded by the frontend, the inter-service `AgentBlackBoxHttpClient`, and the E2E harness.
+- Purpose: Gates all mutating requests (POST/PUT/PATCH/DELETE) on both apps behind a valid API key (`X-API-Key`/bearer); reads/health open; enforced only when a key is set. Now also maps keys to roles: `CHHAYA_API_KEY` is the all-roles superkey, additional role-scoped keys via `CHHAYA_API_KEYS`. Key forwarded by the frontend, the inter-service `AgentBlackBoxHttpClient`, and the E2E harness.
+
+### ProcurementOpsRoleAuthorization
+
+- Status: Implemented 2026-06-02 (DEC-111)
+- File: `business_systems/procurementops/backend/app/auth_roles.py`
+- Purpose: Defines ProcurementOps roles (requester, budget_owner, procurement_officer, risk_approver, admin) and a `require_role` FastAPI dependency enforcing segregation of duties on SoD-critical routes (vendor approve/block/review, approvals approve/reject, budget reserve, PO submit/approve + governed variants, PO create-attempts, admin state ops, registration). No-op when the auth gate is disabled.
