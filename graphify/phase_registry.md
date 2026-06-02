@@ -242,9 +242,9 @@
 
 ### Phase 31 - Semantic Agent Memory + Governance Console + Coverage/Auth Hardening
 
-- Status: Implemented; pending baseline commit + full live-validation rerun before being called "stable"
+- Status: Implemented and stabilized (baseline committed 157ca7d; Graphify reconciled; live validations passed on 2026-06-02)
 - Started: 2026-06-01
-- Completed: 2026-06-01 (implementation); stabilization in progress
+- Completed: 2026-06-01 (implementation); stabilized 2026-06-02
 - Goal: Activate live MongoDB at runtime; upgrade MongoDB to semantic agent memory (Atlas Vector Search + Gemini retrieval-augmented explanation); deliver the hosted ProcurementOps Governance Console (this also fulfils the originally-planned "PRD 31 - Operator UI / Manual Testing Console"); close the ungoverned PO-commit side door; and add an API-key auth gate on all mutations.
 - Process note: this phase bundled several distinct workstreams under one label and initially landed ahead of Graphify/session-log updates. Graphify was reconciled on 2026-06-02.
 
@@ -255,7 +255,7 @@
 
 ## Active Phase
 
-Phase 31 - Semantic Agent Memory + Governance Console + Coverage/Auth Hardening (stabilization: baseline commit + full live-validation rerun)
+Phase 31 - Semantic Agent Memory + Governance Console + Coverage/Auth Hardening (stabilized 2026-06-02)
 
 ## Next Phase
 

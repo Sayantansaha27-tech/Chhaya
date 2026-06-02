@@ -47,6 +47,17 @@ Make Chhaya real-world usable and hackathon-worthy: activate live MongoDB, turn 
 
 DEC-101 through DEC-108 (runtime activation, semantic memory, embedding model/off-path, RAG, console, governance coverage, auth gate, test hermeticity).
 
+## Stabilization (2026-06-02, per dev-team review)
+
+The dev team flagged process drift: PRD 30.1 (fast path + Mongo/index/status optimization) was partially implemented and never recorded in Graphify, and Phase 31 landed ahead of Graphify/session-log consistency. Stabilization steps completed:
+
+- Graphify reconciled: recorded Phase 30.1 (partial, retroactive), clarified Phase 31 scope (it fulfils the planned PRD 31 Operator UI), Open Questions Q32/Q33, decision_log DEC-101..108, component/api/data/constraints registries, and project_graph.json (version 31).
+- Baseline commit established: `157ca7d` (first commit in the repo; secrets git-ignored; generated e2e/state artifacts and graphify-out cache git-ignored).
+- Live validation reruns (real Atlas + Gemini, auth active):
+  - Full Mongo E2E (3 runs, full status, `--verify-mongodb --verify-agent-memory`): 33/33 PASS.
+  - Fast Mongo E2E (`--fast-hackathon` + verify flags): 17/17 PASS.
+  - Live Gemini: `/intelligence/health` live_ready; similar-cases retrieved (3); explain-case `generated`, no warnings, grounded on 3 cases; artifact persisted to `agent_memory_intelligence_artifacts`.
+
 ## Next Session
 
-Governance-coverage audit on remaining commit points (vendor/approvals/budget/PR/PO-cancel), input validation + idempotency hardening, and local scenario testing. Lower priority: rate limiting, gating sensitive reads, Cloud Run deployment + demo video.
+Governance-coverage audit on remaining commit points (vendor/approvals/budget/PR/PO-cancel), input validation + idempotency hardening, and local scenario testing. Close out PRD 30.1 optimization scope (Open Questions Q32). Lower priority: rate limiting, gating sensitive reads, Cloud Run deployment + demo video.
