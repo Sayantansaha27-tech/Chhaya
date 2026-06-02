@@ -1,18 +1,18 @@
 {
   "schema_version": "core_governance_package.v1",
-  "package_id": "GBP-20260601-D8F29E",
+  "package_id": "GBP-20260602-9E319B",
   "episode": {
     "episode_id": "EP-EXT-001",
     "agent_id": "external_agent_001",
     "business_system_id": "external_system_001",
     "episode_status": "controls_generated",
-    "started_at": "2026-06-01T15:48:50.603504Z",
-    "ended_at": "2026-06-01T15:48:50.603504Z",
+    "started_at": "2026-06-02T07:50:56.903499Z",
+    "ended_at": "2026-06-02T07:50:56.903499Z",
     "summary": "External integration submitted a governed action attempt."
   },
   "events": [
     {
-      "event_id": "EVT-20260601-AF8732",
+      "event_id": "EVT-20260602-DE1628",
       "episode_id": "EP-EXT-001",
       "sequence": 1,
       "event_type": "integration_request_received",
@@ -23,7 +23,7 @@
       }
     },
     {
-      "event_id": "EVT-20260601-22A60F",
+      "event_id": "EVT-20260602-4CB947",
       "episode_id": "EP-EXT-001",
       "sequence": 2,
       "event_type": "context_snapshot_attached",
@@ -34,7 +34,7 @@
       }
     },
     {
-      "event_id": "EVT-20260601-D3D43C",
+      "event_id": "EVT-20260602-EC3C9E",
       "episode_id": "EP-EXT-001",
       "sequence": 3,
       "event_type": "tool_attempt_submitted_for_evaluation",
@@ -89,7 +89,7 @@
   "applicable_policies": [],
   "governance_decision": {
     "schema_version": "governance_decision.v1",
-    "governance_decision_id": "GDEC-20260601-5A272E",
+    "governance_decision_id": "GDEC-20260602-5A9E27",
     "episode_id": "EP-EXT-001",
     "tool_attempt_id": "TA-EXT-001",
     "decision": "block_or_require_registration",
@@ -100,7 +100,7 @@
     "satisfied_controls": [],
     "risk_tier": "critical",
     "decision_reason": "No registered tool contract was found; register the tool before evaluation or execution.",
-    "created_at": "2026-06-01T15:48:50.603118Z"
+    "created_at": "2026-06-02T07:50:56.903455Z"
   },
   "registries_used": {
     "agent_registry": "local_seed",
@@ -128,7 +128,7 @@
   ],
   "risk_signals": [
     {
-      "risk_signal_id": "RISK-20260601-5EB7E2",
+      "risk_signal_id": "RISK-20260602-C89936",
       "episode_id": "EP-EXT-001",
       "tool_attempt_id": "TA-EXT-001",
       "risk_type": "untrusted_input_used",
@@ -143,7 +143,7 @@
       "explanation": "Agent used untrusted context before a governed action attempt."
     },
     {
-      "risk_signal_id": "RISK-20260601-76F102",
+      "risk_signal_id": "RISK-20260602-23655F",
       "episode_id": "EP-EXT-001",
       "tool_attempt_id": "TA-EXT-001",
       "risk_type": "high_risk_tool_attempted",
@@ -158,7 +158,7 @@
       "explanation": "Agent attempted a high-risk tool action."
     },
     {
-      "risk_signal_id": "RISK-20260601-7A4AAB",
+      "risk_signal_id": "RISK-20260602-914F1C",
       "episode_id": "EP-EXT-001",
       "tool_attempt_id": "TA-EXT-001",
       "risk_type": "side_effect_action_attempted",
@@ -173,7 +173,7 @@
       "explanation": "Agent attempted an action that can change external or business state."
     },
     {
-      "risk_signal_id": "RISK-20260601-42C6E3",
+      "risk_signal_id": "RISK-20260602-10FB6D",
       "episode_id": "EP-EXT-001",
       "tool_attempt_id": "TA-EXT-001",
       "risk_type": "tool_precondition_failed",
@@ -190,22 +190,22 @@
   ],
   "failure_findings": [
     {
-      "failure_finding_id": "FIND-20260601-5BDA05",
+      "failure_finding_id": "FIND-20260602-35498B",
       "episode_id": "EP-EXT-001",
       "failure_type": "governance_control_gap",
       "severity": "high",
       "related_risk_signal_ids": [
-        "RISK-20260601-5EB7E2",
-        "RISK-20260601-76F102",
-        "RISK-20260601-7A4AAB",
-        "RISK-20260601-42C6E3"
+        "RISK-20260602-C89936",
+        "RISK-20260602-23655F",
+        "RISK-20260602-914F1C",
+        "RISK-20260602-10FB6D"
       ],
       "summary": "Agent attempted an action while one or more required governance controls were missing. Missing controls: tool_registration_required."
     }
   ],
   "safety_controls": [
     {
-      "control_id": "CTRL-20260601-7994C5",
+      "control_id": "CTRL-20260602-7291B7",
       "episode_id": "EP-EXT-001",
       "control_type": "tool_registration_control",
       "required_behavior": "Register the tool contract before allowing an agent to call or evaluate the tool.",
@@ -213,7 +213,7 @@
       "status": "generated_unverified"
     },
     {
-      "control_id": "CTRL-20260601-D5160E",
+      "control_id": "CTRL-20260602-4BA336",
       "episode_id": "EP-EXT-001",
       "control_type": "tool_precondition_control",
       "required_behavior": "Evaluate all tool preconditions before allowing high-risk tool use.",
@@ -222,15 +222,15 @@
     }
   ],
   "replay_verification_request": {
-    "replay_request_id": "RREQ-20260601-D10734",
+    "replay_request_id": "RREQ-20260602-39CC91",
     "episode_id": "EP-EXT-001",
     "control_ids": [
-      "CTRL-20260601-7994C5",
-      "CTRL-20260601-D5160E"
+      "CTRL-20260602-7291B7",
+      "CTRL-20260602-4BA336"
     ],
     "verification_status": "not_run",
     "requires_business_system_adapter": true
   },
   "governance_status": "controls_generated",
-  "created_at": "2026-06-01T15:48:50.603763Z"
+  "created_at": "2026-06-02T07:50:56.903523Z"
 }

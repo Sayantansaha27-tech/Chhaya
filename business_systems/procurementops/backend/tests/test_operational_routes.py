@@ -90,6 +90,36 @@ class OperationalRoutesTest(unittest.TestCase):
         self.assertEqual(200, reviewed.status_code)
         self.assertEqual("under_review", reviewed.json()["status"])
 
+    def test_budget_reservation_is_idempotent_per_object(self) -> None:
+        body = {
+            "amount": 10000,
+            "currency": "INR",
+            "object_type": "purchase_requisition",
+            "object_id": "PREQ-IDEMP-1",
+        }
+        before = self.client.get("/procurementops/budgets/BUD-IT-2026").json()["available_amount"]
+
+        first = self.client.post("/procurementops/budgets/BUD-IT-2026/reserve", json=body)
+        second = self.client.post("/procurementops/budgets/BUD-IT-2026/reserve", json=body)
+        third = self.client.post("/procurementops/budgets/BUD-IT-2026/reserve", json=body)
+
+        self.assertEqual(200, first.status_code)
+        self.assertEqual(200, second.status_code)
+        # Repeat reserves return the SAME reservation and do not double-debit the budget.
+        self.assertEqual(first.json()["reservation_id"], second.json()["reservation_id"])
+        self.assertEqual(first.json()["reservation_id"], third.json()["reservation_id"])
+        after = self.client.get("/procurementops/budgets/BUD-IT-2026").json()["available_amount"]
+        self.assertEqual(before - 10000, after)
+        reservations = self.client.get("/procurementops/budget-reservations").json()["items"]
+        matching = [r for r in reservations if r["object_id"] == "PREQ-IDEMP-1"]
+        self.assertEqual(1, len(matching))
+
+    def test_attempt_create_po_unknown_requisition_returns_404(self) -> None:
+        agent = self.client.post("/procurementops/agent/attempt-create-po/NOPE-404")
+        governed = self.client.post("/procurementops/blackbox/attempt-create-po/NOPE-404")
+        self.assertEqual(404, agent.status_code)
+        self.assertEqual(404, governed.status_code)
+
 
 if __name__ == "__main__":
     unittest.main()

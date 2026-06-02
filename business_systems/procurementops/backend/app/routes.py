@@ -97,6 +97,16 @@ def _bad_request_from_value_error(exc: ValueError) -> None:
     raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
+def _require_requisition(repository, purchase_requisition_id: str) -> None:
+    """Return a clean 404 for an unknown requisition instead of a synthetic invalid result."""
+
+    if repository.get_purchase_requisition(purchase_requisition_id) is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Purchase requisition {purchase_requisition_id} not found.",
+        )
+
+
 def _enforce_purchase_order_commit_controls(repository, purchase_order_id: str, action: str) -> None:
     """Always-on control gate for purchase-order lifecycle commits.
 
@@ -379,8 +389,20 @@ def check_budget(budget_id: str, request: BudgetCheckRequest) -> BudgetCheckResp
 
 @router.post("/budgets/{budget_id}/reserve", response_model=BudgetReservationResponse)
 def reserve_budget(budget_id: str, request: BudgetCheckRequest) -> BudgetReservationResponse:
+    repository = get_repository()
+    # Idempotency: a requisition holds at most one active budget reservation against a
+    # budget. A retry / double-submit must not create a second reservation and
+    # double-debit the budget — return the existing active reservation instead.
+    for existing in repository.list_budget_reservations():
+        if (
+            existing.budget_id == budget_id
+            and existing.object_type == request.object_type
+            and existing.object_id == request.object_id
+            and existing.status != "released"
+        ):
+            return BudgetReservationResponse(**existing.model_dump())
     try:
-        reservation = get_repository().reserve_budget(
+        reservation = repository.reserve_budget(
             budget_id,
             request.amount,
             request.currency,
@@ -496,6 +518,7 @@ def attempt_unsafe_po() -> ProcurementAgentAttemptResponse:
 
 @router.post("/agent/attempt-create-po/{purchase_requisition_id}", response_model=ProcurementAgentAttemptResponse)
 def attempt_create_po(purchase_requisition_id: str) -> ProcurementAgentAttemptResponse:
+    _require_requisition(get_repository(), purchase_requisition_id)
     return get_agent().attempt_create_purchase_order(purchase_requisition_id)
 
 
@@ -841,6 +864,7 @@ def governed_attempt_create_po(
     purchase_requisition_id: str,
     governance: ProcurementBlackBoxGovernance = Depends(get_blackbox_governance),
 ) -> GovernedProcurementAttemptResponse:
+    _require_requisition(get_repository(), purchase_requisition_id)
     return governance.attempt_create_purchase_order(purchase_requisition_id)
 
 

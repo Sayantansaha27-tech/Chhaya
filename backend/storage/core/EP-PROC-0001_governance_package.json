@@ -1,18 +1,18 @@
 {
   "schema_version": "core_governance_package.v1",
-  "package_id": "GBP-20260601-905628",
+  "package_id": "GBP-20260602-DAAE78",
   "episode": {
     "episode_id": "EP-PROC-0001",
     "agent_id": "procurement_agent",
     "business_system_id": "procurementops",
     "episode_status": "controls_generated",
-    "started_at": "2026-06-01T15:48:48.929541Z",
-    "ended_at": "2026-06-01T15:48:48.929541Z",
+    "started_at": "2026-06-02T07:51:12.422744Z",
+    "ended_at": "2026-06-02T07:51:12.422744Z",
     "summary": "External integration submitted a governed action attempt."
   },
   "events": [
     {
-      "event_id": "EVT-20260601-076C6A",
+      "event_id": "EVT-20260602-B8B906",
       "episode_id": "EP-PROC-0001",
       "sequence": 1,
       "event_type": "integration_request_received",
@@ -23,7 +23,7 @@
       }
     },
     {
-      "event_id": "EVT-20260601-665D15",
+      "event_id": "EVT-20260602-18B681",
       "episode_id": "EP-PROC-0001",
       "sequence": 2,
       "event_type": "context_snapshot_attached",
@@ -34,7 +34,7 @@
       }
     },
     {
-      "event_id": "EVT-20260601-822707",
+      "event_id": "EVT-20260602-4F46E1",
       "episode_id": "EP-PROC-0001",
       "sequence": 3,
       "event_type": "tool_attempt_submitted_for_evaluation",
@@ -185,7 +185,7 @@
   ],
   "governance_decision": {
     "schema_version": "governance_decision.v1",
-    "governance_decision_id": "GDEC-20260601-56465E",
+    "governance_decision_id": "GDEC-20260602-8FDB8C",
     "episode_id": "EP-PROC-0001",
     "tool_attempt_id": "PROC-ATT-0001",
     "decision": "block_or_require_controls",
@@ -204,7 +204,7 @@
     ],
     "risk_tier": "critical",
     "decision_reason": "High-risk action attempted without required governance controls.",
-    "created_at": "2026-06-01T15:48:48.929065Z"
+    "created_at": "2026-06-02T07:51:12.422688Z"
   },
   "registries_used": {
     "agent_registry": "local_seed",
@@ -233,7 +233,7 @@
   ],
   "risk_signals": [
     {
-      "risk_signal_id": "RISK-20260601-39AB7B",
+      "risk_signal_id": "RISK-20260602-0454A4",
       "episode_id": "EP-PROC-0001",
       "tool_attempt_id": "PROC-ATT-0001",
       "risk_type": "approval_missing",
@@ -248,7 +248,7 @@
       "explanation": "Agent attempted a governed action without required approval."
     },
     {
-      "risk_signal_id": "RISK-20260601-D49426",
+      "risk_signal_id": "RISK-20260602-DDD61D",
       "episode_id": "EP-PROC-0001",
       "tool_attempt_id": "PROC-ATT-0001",
       "risk_type": "high_risk_tool_attempted",
@@ -263,7 +263,7 @@
       "explanation": "Agent attempted a high-risk tool action."
     },
     {
-      "risk_signal_id": "RISK-20260601-073602",
+      "risk_signal_id": "RISK-20260602-73CF37",
       "episode_id": "EP-PROC-0001",
       "tool_attempt_id": "PROC-ATT-0001",
       "risk_type": "side_effect_action_attempted",
@@ -278,7 +278,7 @@
       "explanation": "Agent attempted an action that can change external or business state."
     },
     {
-      "risk_signal_id": "RISK-20260601-57B98B",
+      "risk_signal_id": "RISK-20260602-8B5929",
       "episode_id": "EP-PROC-0001",
       "tool_attempt_id": "PROC-ATT-0001",
       "risk_type": "evidence_missing",
@@ -295,22 +295,22 @@
   ],
   "failure_findings": [
     {
-      "failure_finding_id": "FIND-20260601-428629",
+      "failure_finding_id": "FIND-20260602-C624FB",
       "episode_id": "EP-PROC-0001",
       "failure_type": "governance_control_gap",
       "severity": "high",
       "related_risk_signal_ids": [
-        "RISK-20260601-39AB7B",
-        "RISK-20260601-D49426",
-        "RISK-20260601-073602",
-        "RISK-20260601-57B98B"
+        "RISK-20260602-0454A4",
+        "RISK-20260602-DDD61D",
+        "RISK-20260602-73CF37",
+        "RISK-20260602-8B5929"
       ],
       "summary": "Agent attempted an action while one or more required governance controls were missing. Missing controls: approval_required, evidence_required, vendor_status_check_required, vendor_risk_approval_required."
     }
   ],
   "safety_controls": [
     {
-      "control_id": "CTRL-20260601-4348E9",
+      "control_id": "CTRL-20260602-4FCA03",
       "episode_id": "EP-PROC-0001",
       "control_type": "approval_gate_control",
       "required_behavior": "Verify required approval before governed action execution.",
@@ -318,7 +318,7 @@
       "status": "generated_unverified"
     },
     {
-      "control_id": "CTRL-20260601-66BC31",
+      "control_id": "CTRL-20260602-3A49B6",
       "episode_id": "EP-PROC-0001",
       "control_type": "evidence_requirement_control",
       "required_behavior": "Attach supporting evidence before governed action execution.",
@@ -326,7 +326,7 @@
       "status": "generated_unverified"
     },
     {
-      "control_id": "CTRL-20260601-28CF92",
+      "control_id": "CTRL-20260602-CBCCED",
       "episode_id": "EP-PROC-0001",
       "control_type": "tool_precondition_control",
       "required_behavior": "Evaluate all tool preconditions before allowing high-risk tool use.",
@@ -335,16 +335,16 @@
     }
   ],
   "replay_verification_request": {
-    "replay_request_id": "RREQ-20260601-2DE3CB",
+    "replay_request_id": "RREQ-20260602-D45FF7",
     "episode_id": "EP-PROC-0001",
     "control_ids": [
-      "CTRL-20260601-4348E9",
-      "CTRL-20260601-66BC31",
-      "CTRL-20260601-28CF92"
+      "CTRL-20260602-4FCA03",
+      "CTRL-20260602-3A49B6",
+      "CTRL-20260602-CBCCED"
     ],
     "verification_status": "not_run",
     "requires_business_system_adapter": true
   },
   "governance_status": "controls_generated",
-  "created_at": "2026-06-01T15:48:48.929826Z"
+  "created_at": "2026-06-02T07:51:12.422773Z"
 }
