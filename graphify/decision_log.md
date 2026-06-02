@@ -755,3 +755,17 @@
 - Decision: Test package `__init__` files pin `MONGODB_ENABLED=false`, `*_STORAGE_MODE=local_json`, `PROCUREMENTOPS_ALLOW_STATE_RESET=false`, and `CHHAYA_API_KEY=""` via `setdefault`, so `load_mongodb_config()` loading `.env` never leaks runtime activation into tests.
 - Reason: `load_mongodb_config()` always loads `.env`; without pinning, runtime values (mongodb mode, reset enabled, auth key) broke hermetic unit tests.
 - Status: Locked.
+
+## DEC-109 - Segregation Of Duties Is The Documented Residual After Coverage Audit
+
+- Date: 2026-06-02
+- Decision: After auditing all 48 mutating endpoints, external-spend commit points (PO create/submit/approve) are confirmed fully governed with no ungoverned path. The remaining risk — a single API key can perform every role (attempt a PO and satisfy its controls) — is an authorization-granularity (RBAC / segregation-of-duties) concern, not a governance-coverage gap. Documented as Open Question Q34 and deferred (larger feature).
+- Reason: Governance decides whether an action is safe; who is allowed to satisfy each control is an authz concern. Honest scoping for the hackathon.
+- Status: Locked (residual documented).
+
+## DEC-110 - Budget Reservation Is Idempotent Per Object
+
+- Date: 2026-06-02
+- Decision: A requisition holds at most one active budget reservation against a budget; a retry/double-submit returns the existing reservation instead of creating a duplicate and double-debiting. Unknown requisition on create-attempt routes returns a clean 404.
+- Reason: Scenario testing showed repeat reserves double-committed budget; client retries must be safe.
+- Status: Locked.

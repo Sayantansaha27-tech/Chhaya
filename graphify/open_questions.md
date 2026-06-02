@@ -112,3 +112,6 @@ These are unresolved and should be answered before or during later phases.
 
 33. How should the Phase 30.1 vs Phase 31 numbering and ordering be reconciled?
    - Resolved on 2026-06-02 (documentation): Phase 30.1 is recorded as a distinct, partially-complete optimization phase; Phase 31 (semantic memory + Governance Console + coverage/auth hardening) is acknowledged to have landed before 30.1 was closed and before Graphify was updated. The Governance Console fulfils the originally-planned "PRD 31 - Operator UI / Manual Testing Console." Stabilization steps (baseline commit, Graphify update, full live-validation rerun) are tracked to call the system stable.
+
+34. Should ProcurementOps enforce role-based authorization / segregation of duties?
+   - Open (raised by the 2026-06-02 governance-coverage audit). Today a single shared `CHHAYA_API_KEY` authenticates all callers, so one identity can both attempt a PO and satisfy its controls (approve the vendor, grant approvals, reserve budget). Commit points are fully governed, but distinct roles (requester, budget owner, procurement officer, risk approver) are not enforced. Decide whether to add per-role keys/identities or an RBAC layer; larger feature, deferred past the hackathon.
