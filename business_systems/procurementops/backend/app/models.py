@@ -421,3 +421,34 @@ class Invoice(BaseModel):
     lines: list[InvoiceLine] = Field(default_factory=list)
     paid_amount: float = Field(default=0.0, ge=0)
     created_at: str = ""
+
+
+# --- Phase 32.3: RFQ / quotation comparison ---
+
+RFQStatus = Literal["open", "quoted", "awarded", "closed"]
+QuotationStatus = Literal["submitted", "awarded", "rejected"]
+
+
+class RFQ(BaseModel):
+    rfq_id: str
+    item_description: str
+    category: str
+    quantity: float = Field(gt=0)
+    requested_by: str
+    vendor_ids: list[str] = Field(default_factory=list)
+    status: RFQStatus = "open"
+    awarded_quotation_id: str | None = None
+    created_at: str = ""
+
+
+class Quotation(BaseModel):
+    quotation_id: str
+    rfq_id: str
+    vendor_id: str
+    unit_price: float = Field(ge=0)
+    total_price: float = Field(ge=0)
+    delivery_days: int = Field(ge=0)
+    payment_terms: str = "Net 30"
+    notes: str = ""
+    status: QuotationStatus = "submitted"
+    created_at: str = ""

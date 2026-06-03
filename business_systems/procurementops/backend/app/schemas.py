@@ -18,6 +18,8 @@ from business_systems.procurementops.backend.app.models import (
     GoodsReceipt,
     InventoryItem,
     Invoice,
+    Quotation,
+    RFQ,
     ProcurementAgentProfile,
     ProcurementReadinessAssessment,
     ProcurementRemediationPlan,
@@ -424,3 +426,35 @@ class InvoicePaymentRequest(BaseModel):
 class InvoiceListResponse(BaseModel):
     count: int
     items: list[Invoice]
+
+
+# --- Phase 32.3: RFQ / quotation comparison ---
+
+class RFQCreateRequest(BaseModel):
+    item_description: str
+    category: str
+    quantity: float
+    vendor_ids: list[str] = []
+    requested_by: str
+
+
+class RFQListResponse(BaseModel):
+    count: int
+    items: list[RFQ]
+
+
+class QuotationCreateRequest(BaseModel):
+    vendor_id: str
+    unit_price: float
+    delivery_days: int
+    payment_terms: str = "Net 30"
+    notes: str = ""
+
+
+class QuotationListResponse(BaseModel):
+    count: int
+    items: list[Quotation]
+
+
+class RFQAwardRequest(BaseModel):
+    quotation_id: str

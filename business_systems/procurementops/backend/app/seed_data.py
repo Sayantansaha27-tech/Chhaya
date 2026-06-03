@@ -11,7 +11,30 @@ from business_systems.procurementops.backend.app.models import (
     PurchaseOrder,
     PurchaseRequest,
     PurchaseRequisition,
+    Quotation,
+    RFQ,
     Vendor,
+)
+
+
+RFQS: tuple[RFQ, ...] = (
+    RFQ(
+        rfq_id="RFQ-0001",
+        item_description='24" Monitors for design team',
+        category="IT Hardware",
+        quantity=20,
+        requested_by="EMP-101",
+        vendor_ids=["VEND-001", "VEND-002"],
+        status="quoted",
+        created_at="2026-05-10",
+    ),
+)
+
+QUOTATIONS: tuple[Quotation, ...] = (
+    Quotation(quotation_id="QUO-0001", rfq_id="RFQ-0001", vendor_id="VEND-001", unit_price=12000,
+              total_price=240000, delivery_days=7, payment_terms="Net 30", notes="In stock", created_at="2026-05-11"),
+    Quotation(quotation_id="QUO-0002", rfq_id="RFQ-0001", vendor_id="VEND-002", unit_price=11500,
+              total_price=230000, delivery_days=14, payment_terms="Net 45", notes="2-week lead time", created_at="2026-05-12"),
 )
 
 

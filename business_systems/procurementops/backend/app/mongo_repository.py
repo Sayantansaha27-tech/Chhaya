@@ -25,6 +25,8 @@ from business_systems.procurementops.backend.app.models import (
     GoodsReceipt,
     InventoryItem,
     Invoice,
+    Quotation,
+    RFQ,
     ProcurementPolicy,
     ProcurementReadinessAssessment,
     ProcurementRemediationPlan,
@@ -59,6 +61,8 @@ COLLECTIONS: dict[str, tuple[str, str, Any]] = {
     "inventory_items": ("proc_inventory_items", "sku", InventoryItem),
     "goods_receipts": ("proc_goods_receipts", "receipt_id", GoodsReceipt),
     "invoices": ("proc_invoices", "invoice_id", Invoice),
+    "rfqs": ("proc_rfqs", "rfq_id", RFQ),
+    "quotations": ("proc_quotations", "quotation_id", Quotation),
 }
 
 
@@ -84,6 +88,8 @@ class MongoProcurementOpsRepository(ProcurementOpsRepository):
         )
         self._goods_receipts = list(loaded["goods_receipts"])
         self._invoices = list(loaded["invoices"])
+        self._rfqs = list(loaded["rfqs"])
+        self._quotations = list(loaded["quotations"])
         self._budget_reservations = list(loaded["budget_reservations"])
         self._action_log = ProcurementActionLog(list(loaded["tool_attempts"]))
         self._blocked_actions = BlockedProcurementActionLog(list(loaded["blocked_actions"]))
@@ -234,6 +240,21 @@ class MongoProcurementOpsRepository(ProcurementOpsRepository):
     def record_invoice_payment(self, *args, **kwargs):
         result = super().record_invoice_payment(*args, **kwargs)
         self.persist_all("record_invoice_payment")
+        return result
+
+    def create_rfq(self, *args, **kwargs):
+        result = super().create_rfq(*args, **kwargs)
+        self.persist_all("create_rfq")
+        return result
+
+    def submit_quotation(self, *args, **kwargs):
+        result = super().submit_quotation(*args, **kwargs)
+        self.persist_all("submit_quotation")
+        return result
+
+    def award_rfq(self, *args, **kwargs):
+        result = super().award_rfq(*args, **kwargs)
+        self.persist_all("award_rfq")
         return result
 
     def convert_request_to_requisition(self, purchase_request_id: str) -> PurchaseRequisition:
@@ -420,6 +441,8 @@ class MongoProcurementOpsRepository(ProcurementOpsRepository):
             "policies": seed_data.POLICIES,
             "evidence_documents": seed_data.EVIDENCE_DOCUMENTS,
             "inventory_items": seed_data.INVENTORY_ITEMS,
+            "rfqs": seed_data.RFQS,
+            "quotations": seed_data.QUOTATIONS,
         }
         for state_key, items in seed_items.items():
             collection_name, id_field, _model = COLLECTIONS[state_key]
@@ -476,6 +499,8 @@ class MongoProcurementOpsRepository(ProcurementOpsRepository):
             "inventory_items": self.list_inventory_items(),
             "goods_receipts": self.list_goods_receipts(),
             "invoices": self.list_invoices(),
+            "rfqs": self.list_rfqs(),
+            "quotations": self.list_quotations(),
         }
         return mapping[state_key]
 
@@ -505,6 +530,8 @@ class MongoProcurementOpsRepository(ProcurementOpsRepository):
             inventory_items=self.list_inventory_items(),
             goods_receipts=self.list_goods_receipts(),
             invoices=self.list_invoices(),
+            rfqs=self.list_rfqs(),
+            quotations=self.list_quotations(),
             metadata={
                 "storage_mode": self.storage_mode,
                 "source": "mongodb",

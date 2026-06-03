@@ -64,6 +64,8 @@ class ProcurementOpsStateStore:
             policies=list(seed_data.POLICIES),
             evidence_documents=list(seed_data.EVIDENCE_DOCUMENTS),
             inventory_items=list(seed_data.INVENTORY_ITEMS),
+            rfqs=list(seed_data.RFQS),
+            quotations=list(seed_data.QUOTATIONS),
             metadata={
                 "storage_mode": "local_json",
                 "source": "seed_or_runtime",
@@ -112,6 +114,8 @@ class ProcurementOpsStateStore:
             inventory_items=repository.list_inventory_items(),
             goods_receipts=repository.list_goods_receipts(),
             invoices=repository.list_invoices(),
+            rfqs=repository.list_rfqs(),
+            quotations=repository.list_quotations(),
             metadata={
                 "storage_mode": "local_json",
                 "source": "seed_or_runtime",

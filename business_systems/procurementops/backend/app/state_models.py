@@ -18,6 +18,8 @@ from business_systems.procurementops.backend.app.models import (
     GoodsReceipt,
     InventoryItem,
     Invoice,
+    Quotation,
+    RFQ,
     ProcurementReadinessAssessment,
     ProcurementRemediationPlan,
     ProcurementPolicy,
@@ -53,4 +55,6 @@ class ProcurementOpsPersistedState(BaseModel):
     inventory_items: list[InventoryItem] = Field(default_factory=list)
     goods_receipts: list[GoodsReceipt] = Field(default_factory=list)
     invoices: list[Invoice] = Field(default_factory=list)
+    rfqs: list[RFQ] = Field(default_factory=list)
+    quotations: list[Quotation] = Field(default_factory=list)
     metadata: dict[str, Any] = Field(default_factory=dict)

@@ -45,6 +45,8 @@ PROCUREMENTOPS_COLLECTIONS = (
     "proc_inventory_items",
     "proc_goods_receipts",
     "proc_invoices",
+    "proc_rfqs",
+    "proc_quotations",
 )
 
 AGENT_MEMORY_COLLECTIONS = (
@@ -113,6 +115,8 @@ def ensure_procurementops_indexes(db, *, force: bool = False) -> dict[str, Any]:
         "proc_inventory_items": "sku",
         "proc_goods_receipts": "receipt_id",
         "proc_invoices": "invoice_id",
+        "proc_rfqs": "rfq_id",
+        "proc_quotations": "quotation_id",
     }
     for collection, field in single_unique.items():
         _index(db, collection, (field,), unique=True)

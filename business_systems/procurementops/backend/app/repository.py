@@ -29,6 +29,8 @@ from business_systems.procurementops.backend.app.models import (
     InventoryItem,
     Invoice,
     InvoiceLine,
+    Quotation,
+    RFQ,
     ProcurementReadinessAssessment,
     ProcurementRemediationPlan,
     ProcurementPolicy,
@@ -59,11 +61,15 @@ class ProcurementOpsRepository:
         policies: tuple[ProcurementPolicy, ...] = seed_data.POLICIES,
         evidence_documents: tuple[EvidenceDocument, ...] = seed_data.EVIDENCE_DOCUMENTS,
         inventory_items: tuple[InventoryItem, ...] = seed_data.INVENTORY_ITEMS,
+        rfqs: tuple[RFQ, ...] = seed_data.RFQS,
+        quotations: tuple[Quotation, ...] = seed_data.QUOTATIONS,
     ) -> None:
         self.id_generator = ProcurementOpsIdGenerator()
         self._inventory_items = list(inventory_items)
         self._goods_receipts: list[GoodsReceipt] = []
         self._invoices: list[Invoice] = []
+        self._rfqs = list(rfqs)
+        self._quotations = list(quotations)
         self._vendors = list(vendors)
         self._purchase_requests = list(purchase_requests)
         self._purchase_requisitions = list(purchase_requisitions)
@@ -1084,6 +1090,114 @@ class ProcurementOpsRepository:
         payment_status = "paid" if paid + 1e-6 >= invoice.amount else "partially_paid"
         updated = invoice.model_copy(update={"paid_amount": min(paid, invoice.amount), "payment_status": payment_status})
         self._replace_invoice(updated)
+        return updated
+
+    # --- Phase 32.3: RFQ / quotation comparison ---
+
+    def list_rfqs(self) -> list[RFQ]:
+        return list(self._rfqs)
+
+    def get_rfq(self, rfq_id: str) -> RFQ | None:
+        return next((r for r in self._rfqs if r.rfq_id == rfq_id), None)
+
+    def _replace_rfq(self, rfq: RFQ) -> None:
+        for index, existing in enumerate(self._rfqs):
+            if existing.rfq_id == rfq.rfq_id:
+                self._rfqs[index] = rfq
+                return
+
+    def list_quotations(self) -> list[Quotation]:
+        return list(self._quotations)
+
+    def list_quotations_by_rfq(self, rfq_id: str) -> list[Quotation]:
+        return [q for q in self._quotations if q.rfq_id == rfq_id]
+
+    def get_quotation(self, quotation_id: str) -> Quotation | None:
+        return next((q for q in self._quotations if q.quotation_id == quotation_id), None)
+
+    def create_rfq(self, item_description: str, category: str, quantity: float, vendor_ids: list[str], requested_by: str) -> RFQ:
+        if not item_description.strip():
+            raise ValueError("RFQ item description is required.")
+        rfq = RFQ(
+            rfq_id=f"RFQ-{len(self._rfqs) + 1:04d}",
+            item_description=item_description,
+            category=category,
+            quantity=quantity,
+            requested_by=requested_by,
+            vendor_ids=list(vendor_ids),
+            status="open",
+            created_at=_now(),
+        )
+        self._rfqs.append(rfq)
+        return rfq
+
+    def submit_quotation(self, rfq_id: str, vendor_id: str, unit_price: float, delivery_days: int, payment_terms: str = "Net 30", notes: str = "") -> Quotation:
+        rfq = self.get_rfq(rfq_id)
+        if rfq is None:
+            raise ValueError(f"RFQ {rfq_id} was not found.")
+        if rfq.status in ("awarded", "closed"):
+            raise ValueError(f"RFQ {rfq_id} is {rfq.status} and cannot accept new quotations.")
+        quotation = Quotation(
+            quotation_id=f"QUO-{len(self._quotations) + 1:04d}",
+            rfq_id=rfq_id,
+            vendor_id=vendor_id,
+            unit_price=unit_price,
+            total_price=unit_price * rfq.quantity,
+            delivery_days=delivery_days,
+            payment_terms=payment_terms,
+            notes=notes,
+            status="submitted",
+            created_at=_now(),
+        )
+        self._quotations.append(quotation)
+        if rfq.status == "open":
+            self._replace_rfq(rfq.model_copy(update={"status": "quoted"}))
+        return quotation
+
+    def compare_quotations(self, rfq_id: str) -> dict:
+        """Rank quotations by price, delivery time, and vendor performance; recommend the best."""
+
+        rfq = self.get_rfq(rfq_id)
+        if rfq is None:
+            raise ValueError(f"RFQ {rfq_id} was not found.")
+        quotations = self.list_quotations_by_rfq(rfq_id)
+        if not quotations:
+            return {"rfq_id": rfq_id, "quotations": [], "recommended_quotation_id": None}
+        min_price = min(q.total_price for q in quotations) or 1.0
+        min_delivery = min(q.delivery_days for q in quotations if q.delivery_days > 0) if any(q.delivery_days > 0 for q in quotations) else 1
+        rows = []
+        for q in quotations:
+            vendor = self.get_vendor(q.vendor_id)
+            price_score = (min_price / q.total_price) if q.total_price else 1.0
+            delivery_score = (min_delivery / q.delivery_days) if q.delivery_days else 1.0
+            rating_score = (vendor.performance_rating / 5.0) if vendor else 0.0
+            score = round(0.5 * price_score + 0.25 * delivery_score + 0.25 * rating_score, 4)
+            rows.append({
+                "quotation_id": q.quotation_id,
+                "vendor_id": q.vendor_id,
+                "vendor_name": vendor.vendor_name if vendor else q.vendor_id,
+                "unit_price": q.unit_price,
+                "total_price": q.total_price,
+                "delivery_days": q.delivery_days,
+                "payment_terms": q.payment_terms,
+                "vendor_rating": vendor.performance_rating if vendor else None,
+                "score": score,
+            })
+        rows.sort(key=lambda r: r["score"], reverse=True)
+        return {"rfq_id": rfq_id, "quantity": rfq.quantity, "quotations": rows, "recommended_quotation_id": rows[0]["quotation_id"]}
+
+    def award_rfq(self, rfq_id: str, quotation_id: str) -> RFQ:
+        rfq = self.get_rfq(rfq_id)
+        if rfq is None:
+            raise ValueError(f"RFQ {rfq_id} was not found.")
+        quotation = self.get_quotation(quotation_id)
+        if quotation is None or quotation.rfq_id != rfq_id:
+            raise ValueError(f"Quotation {quotation_id} does not belong to RFQ {rfq_id}.")
+        for index, q in enumerate(self._quotations):
+            if q.rfq_id == rfq_id:
+                self._quotations[index] = q.model_copy(update={"status": "awarded" if q.quotation_id == quotation_id else "rejected"})
+        updated = rfq.model_copy(update={"status": "awarded", "awarded_quotation_id": quotation_id})
+        self._replace_rfq(updated)
         return updated
 
 

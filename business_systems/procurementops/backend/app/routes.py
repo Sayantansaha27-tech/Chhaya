@@ -33,6 +33,8 @@ from business_systems.procurementops.backend.app.models import (
     Invoice,
     PurchaseOrder,
     PurchaseRequest,
+    Quotation,
+    RFQ,
     Vendor,
 )
 from business_systems.procurementops.backend.app.policy_checks import evaluate_purchase_order_preconditions
@@ -67,6 +69,11 @@ from business_systems.procurementops.backend.app.schemas import (
     InvoiceCreateRequest,
     InvoiceListResponse,
     InvoicePaymentRequest,
+    QuotationCreateRequest,
+    QuotationListResponse,
+    RFQAwardRequest,
+    RFQCreateRequest,
+    RFQListResponse,
     EnrichedAgentBlackBoxGovernanceResultResponse,
     GovernedProcurementAttemptResponse,
     ProcurementAgentAttemptResponse,
@@ -623,6 +630,64 @@ def approve_invoice_payment(invoice_id: str) -> Invoice:
 def record_invoice_payment(invoice_id: str, request: InvoicePaymentRequest) -> Invoice:
     try:
         return get_repository().record_invoice_payment(invoice_id, request.amount)
+    except ValueError as exc:
+        _bad_request_from_value_error(exc)
+
+
+# --- Phase 32.3: RFQ / quotation comparison ---
+
+@router.get("/rfqs", response_model=RFQListResponse)
+def list_rfqs() -> RFQListResponse:
+    items = get_repository().list_rfqs()
+    return RFQListResponse(count=len(items), items=items)
+
+
+@router.get("/rfqs/{rfq_id}", response_model=RFQ)
+def get_rfq(rfq_id: str) -> RFQ:
+    rfq = get_repository().get_rfq(rfq_id)
+    if rfq is None:
+        raise HTTPException(status_code=404, detail=f"RFQ {rfq_id} not found.")
+    return rfq
+
+
+@router.post("/rfqs", response_model=RFQ, dependencies=[Depends(require_role(REQUESTER, PROCUREMENT_OFFICER))])
+def create_rfq(request: RFQCreateRequest) -> RFQ:
+    try:
+        return get_repository().create_rfq(
+            request.item_description, request.category, request.quantity, request.vendor_ids, request.requested_by
+        )
+    except ValueError as exc:
+        _bad_request_from_value_error(exc)
+
+
+@router.get("/rfqs/{rfq_id}/quotations", response_model=QuotationListResponse)
+def list_quotations_for_rfq(rfq_id: str) -> QuotationListResponse:
+    items = get_repository().list_quotations_by_rfq(rfq_id)
+    return QuotationListResponse(count=len(items), items=items)
+
+
+@router.post("/rfqs/{rfq_id}/quotations", response_model=Quotation)
+def submit_quotation(rfq_id: str, request: QuotationCreateRequest) -> Quotation:
+    try:
+        return get_repository().submit_quotation(
+            rfq_id, request.vendor_id, request.unit_price, request.delivery_days, request.payment_terms, request.notes
+        )
+    except ValueError as exc:
+        _bad_request_from_value_error(exc)
+
+
+@router.get("/rfqs/{rfq_id}/compare")
+def compare_quotations(rfq_id: str):
+    try:
+        return get_repository().compare_quotations(rfq_id)
+    except ValueError as exc:
+        _bad_request_from_value_error(exc)
+
+
+@router.post("/rfqs/{rfq_id}/award", response_model=RFQ, dependencies=[Depends(require_role(PROCUREMENT_OFFICER))])
+def award_rfq(rfq_id: str, request: RFQAwardRequest) -> RFQ:
+    try:
+        return get_repository().award_rfq(rfq_id, request.quotation_id)
     except ValueError as exc:
         _bad_request_from_value_error(exc)
 

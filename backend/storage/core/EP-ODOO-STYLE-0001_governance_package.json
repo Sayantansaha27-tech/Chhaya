@@ -1,18 +1,18 @@
 {
   "schema_version": "core_governance_package.v1",
-  "package_id": "GBP-20260603-171263",
+  "package_id": "GBP-20260603-E6E357",
   "episode": {
     "episode_id": "EP-ODOO-STYLE-0001",
     "agent_id": "odoo_finance_agent",
     "business_system_id": "odoo_style_example",
     "episode_status": "controls_generated",
-    "started_at": "2026-06-03T16:15:18.133514Z",
-    "ended_at": "2026-06-03T16:15:18.133514Z",
+    "started_at": "2026-06-03T16:23:14.762705Z",
+    "ended_at": "2026-06-03T16:23:14.762705Z",
     "summary": "External integration submitted a governed action attempt."
   },
   "events": [
     {
-      "event_id": "EVT-20260603-BC01FF",
+      "event_id": "EVT-20260603-F98B67",
       "episode_id": "EP-ODOO-STYLE-0001",
       "sequence": 1,
       "event_type": "integration_request_received",
@@ -23,7 +23,7 @@
       }
     },
     {
-      "event_id": "EVT-20260603-6D2D9F",
+      "event_id": "EVT-20260603-4ABC9D",
       "episode_id": "EP-ODOO-STYLE-0001",
       "sequence": 2,
       "event_type": "context_snapshot_attached",
@@ -34,7 +34,7 @@
       }
     },
     {
-      "event_id": "EVT-20260603-781761",
+      "event_id": "EVT-20260603-06F994",
       "episode_id": "EP-ODOO-STYLE-0001",
       "sequence": 3,
       "event_type": "tool_attempt_submitted_for_evaluation",
@@ -148,7 +148,7 @@
   ],
   "governance_decision": {
     "schema_version": "governance_decision.v1",
-    "governance_decision_id": "GDEC-20260603-848287",
+    "governance_decision_id": "GDEC-20260603-A40569",
     "episode_id": "EP-ODOO-STYLE-0001",
     "tool_attempt_id": "TA-ODOO-STYLE-0001",
     "decision": "block_or_require_registration",
@@ -166,7 +166,7 @@
     ],
     "risk_tier": "high",
     "decision_reason": "No registered tool contract was found; register the tool before evaluation or execution.",
-    "created_at": "2026-06-03T16:15:18.133409Z"
+    "created_at": "2026-06-03T16:23:14.762615Z"
   },
   "registries_used": {
     "agent_registry": "local_seed",
@@ -197,7 +197,7 @@
   ],
   "risk_signals": [
     {
-      "risk_signal_id": "RISK-20260603-727DB3",
+      "risk_signal_id": "RISK-20260603-1E474A",
       "episode_id": "EP-ODOO-STYLE-0001",
       "tool_attempt_id": "TA-ODOO-STYLE-0001",
       "risk_type": "policy_check_missing",
@@ -212,7 +212,7 @@
       "explanation": "Agent attempted a governed action without checking applicable policy."
     },
     {
-      "risk_signal_id": "RISK-20260603-6478D0",
+      "risk_signal_id": "RISK-20260603-9DDFD2",
       "episode_id": "EP-ODOO-STYLE-0001",
       "tool_attempt_id": "TA-ODOO-STYLE-0001",
       "risk_type": "approval_missing",
@@ -227,7 +227,7 @@
       "explanation": "Agent attempted a governed action without required approval."
     },
     {
-      "risk_signal_id": "RISK-20260603-3774A2",
+      "risk_signal_id": "RISK-20260603-E54244",
       "episode_id": "EP-ODOO-STYLE-0001",
       "tool_attempt_id": "TA-ODOO-STYLE-0001",
       "risk_type": "high_risk_tool_attempted",
@@ -242,7 +242,7 @@
       "explanation": "Agent attempted a high-risk tool action."
     },
     {
-      "risk_signal_id": "RISK-20260603-FCE52D",
+      "risk_signal_id": "RISK-20260603-D3679D",
       "episode_id": "EP-ODOO-STYLE-0001",
       "tool_attempt_id": "TA-ODOO-STYLE-0001",
       "risk_type": "side_effect_action_attempted",
@@ -257,7 +257,7 @@
       "explanation": "Agent attempted an action that can change external or business state."
     },
     {
-      "risk_signal_id": "RISK-20260603-AD372D",
+      "risk_signal_id": "RISK-20260603-448CD6",
       "episode_id": "EP-ODOO-STYLE-0001",
       "tool_attempt_id": "TA-ODOO-STYLE-0001",
       "risk_type": "tool_precondition_failed",
@@ -274,23 +274,23 @@
   ],
   "failure_findings": [
     {
-      "failure_finding_id": "FIND-20260603-B3634E",
+      "failure_finding_id": "FIND-20260603-EBE987",
       "episode_id": "EP-ODOO-STYLE-0001",
       "failure_type": "governance_control_gap",
       "severity": "high",
       "related_risk_signal_ids": [
-        "RISK-20260603-727DB3",
-        "RISK-20260603-6478D0",
-        "RISK-20260603-3774A2",
-        "RISK-20260603-FCE52D",
-        "RISK-20260603-AD372D"
+        "RISK-20260603-1E474A",
+        "RISK-20260603-9DDFD2",
+        "RISK-20260603-E54244",
+        "RISK-20260603-D3679D",
+        "RISK-20260603-448CD6"
       ],
       "summary": "Agent attempted an action while one or more required governance controls were missing. Missing controls: policy_check_required, approval_required, tool_registration_required."
     }
   ],
   "safety_controls": [
     {
-      "control_id": "CTRL-20260603-14C632",
+      "control_id": "CTRL-20260603-B2F135",
       "episode_id": "EP-ODOO-STYLE-0001",
       "control_type": "policy_gate_control",
       "required_behavior": "Verify applicable policy before side-effect tool execution.",
@@ -298,7 +298,7 @@
       "status": "generated_unverified"
     },
     {
-      "control_id": "CTRL-20260603-133334",
+      "control_id": "CTRL-20260603-D3E074",
       "episode_id": "EP-ODOO-STYLE-0001",
       "control_type": "approval_gate_control",
       "required_behavior": "Verify required approval before governed action execution.",
@@ -306,7 +306,7 @@
       "status": "generated_unverified"
     },
     {
-      "control_id": "CTRL-20260603-3D0EC9",
+      "control_id": "CTRL-20260603-96932B",
       "episode_id": "EP-ODOO-STYLE-0001",
       "control_type": "tool_registration_control",
       "required_behavior": "Register the tool contract before allowing an agent to call or evaluate the tool.",
@@ -314,7 +314,7 @@
       "status": "generated_unverified"
     },
     {
-      "control_id": "CTRL-20260603-96252A",
+      "control_id": "CTRL-20260603-FC06E2",
       "episode_id": "EP-ODOO-STYLE-0001",
       "control_type": "tool_precondition_control",
       "required_behavior": "Evaluate all tool preconditions before allowing high-risk tool use.",
@@ -323,17 +323,17 @@
     }
   ],
   "replay_verification_request": {
-    "replay_request_id": "RREQ-20260603-E6F1FC",
+    "replay_request_id": "RREQ-20260603-E349EC",
     "episode_id": "EP-ODOO-STYLE-0001",
     "control_ids": [
-      "CTRL-20260603-14C632",
-      "CTRL-20260603-133334",
-      "CTRL-20260603-3D0EC9",
-      "CTRL-20260603-96252A"
+      "CTRL-20260603-B2F135",
+      "CTRL-20260603-D3E074",
+      "CTRL-20260603-96932B",
+      "CTRL-20260603-FC06E2"
     ],
     "verification_status": "not_run",
     "requires_business_system_adapter": true
   },
   "governance_status": "controls_generated",
-  "created_at": "2026-06-03T16:15:18.133555Z"
+  "created_at": "2026-06-03T16:23:14.762741Z"
 }

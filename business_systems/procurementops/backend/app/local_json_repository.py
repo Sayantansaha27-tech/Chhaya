@@ -55,6 +55,10 @@ class LocalJsonProcurementOpsRepository(ProcurementOpsRepository):
             self._inventory_items = list(state.inventory_items)
         self._goods_receipts = list(state.goods_receipts)
         self._invoices = list(state.invoices)
+        if state.rfqs:
+            self._rfqs = list(state.rfqs)
+        if state.quotations:
+            self._quotations = list(state.quotations)
         self._budget_reservations = list(state.budget_reservations)
         self._action_log = ProcurementActionLog(list(state.tool_attempts))
         self._blocked_actions = BlockedProcurementActionLog(list(state.blocked_actions))
@@ -160,6 +164,21 @@ class LocalJsonProcurementOpsRepository(ProcurementOpsRepository):
     def record_invoice_payment(self, *args, **kwargs):
         result = super().record_invoice_payment(*args, **kwargs)
         self.persist("record_invoice_payment")
+        return result
+
+    def create_rfq(self, *args, **kwargs):
+        result = super().create_rfq(*args, **kwargs)
+        self.persist("create_rfq")
+        return result
+
+    def submit_quotation(self, *args, **kwargs):
+        result = super().submit_quotation(*args, **kwargs)
+        self.persist("submit_quotation")
+        return result
+
+    def award_rfq(self, *args, **kwargs):
+        result = super().award_rfq(*args, **kwargs)
+        self.persist("award_rfq")
         return result
 
     def convert_request_to_requisition(self, purchase_request_id: str) -> PurchaseRequisition:
