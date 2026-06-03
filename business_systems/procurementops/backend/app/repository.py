@@ -315,6 +315,8 @@ class ProcurementOpsRepository:
         file_name: str,
         description: str,
         attached_by: str,
+        content_base64: str = "",
+        content_type: str = "",
     ) -> EvidenceDocument:
         if object_type not in {"purchase_request", "purchase_requisition", "vendor", "purchase_order"}:
             raise ValueError("Unsupported evidence object_type.")
@@ -331,6 +333,8 @@ class ProcurementOpsRepository:
             description=description,
             attached_by=attached_by,
             created_at=_now(),
+            content_base64=content_base64,
+            content_type=content_type,
         )
         self._evidence_documents.append(evidence)
         if object_type == "purchase_request":
@@ -1199,6 +1203,100 @@ class ProcurementOpsRepository:
         updated = rfq.model_copy(update={"status": "awarded", "awarded_quotation_id": quotation_id})
         self._replace_rfq(updated)
         return updated
+
+    # --- Phase 32.4: dashboard, alerts, purchase history ---
+
+    def _invoice_overdue(self, invoice) -> bool:
+        if invoice.payment_status == "paid" or not invoice.due_date:
+            return False
+        try:
+            from datetime import date
+            return date.fromisoformat(invoice.due_date[:10]) < date.today()
+        except (ValueError, TypeError):
+            return False
+
+    def dashboard_summary(self) -> dict:
+        vendor_spend: dict[str, float] = {}
+        for po in self._purchase_orders:
+            vendor_spend[po.vendor_id] = vendor_spend.get(po.vendor_id, 0.0) + po.amount
+        top_vendors = [
+            {
+                "vendor_id": vid,
+                "vendor_name": (self.get_vendor(vid).vendor_name if self.get_vendor(vid) else vid),
+                "total_po_value": round(amount, 2),
+            }
+            for vid, amount in sorted(vendor_spend.items(), key=lambda kv: -kv[1])[:5]
+        ]
+        return {
+            "pending_approvals": sum(1 for a in self._approvals if a.approval_status == "pending"),
+            "open_purchase_orders": sum(
+                1 for p in self._purchase_orders if p.status in ("draft", "pending_approval", "approved", "issued")
+            ),
+            "open_rfqs": sum(1 for r in self._rfqs if r.status in ("open", "quoted")),
+            "total_paid_spend": round(sum(i.paid_amount for i in self._invoices), 2),
+            "outstanding_invoices": sum(1 for i in self._invoices if i.payment_status != "paid"),
+            "overdue_invoices": [i.invoice_id for i in self._invoices if self._invoice_overdue(i)],
+            "out_of_stock_items": [it.sku for it in self._inventory_items if it.current_stock <= 0],
+            "blocked_actions": len(self.list_blocked_actions()),
+            "top_vendors": top_vendors,
+        }
+
+    def list_alerts(self) -> list[dict]:
+        alerts: list[dict] = []
+        for a in self._approvals:
+            if a.approval_status == "pending":
+                alerts.append({"type": "approval_pending", "severity": "warning",
+                               "message": f"Approval {a.approval_id} pending for {a.object_type} {a.object_id}",
+                               "object_ref": a.approval_id})
+        for invoice in self._invoices:
+            if self._invoice_overdue(invoice):
+                alerts.append({"type": "payment_overdue", "severity": "critical",
+                               "message": f"Invoice {invoice.invoice_id} ({invoice.invoice_number}) is overdue",
+                               "object_ref": invoice.invoice_id})
+            elif invoice.payment_status in ("pending", "approved"):
+                alerts.append({"type": "invoice_pending", "severity": "info",
+                               "message": f"Invoice {invoice.invoice_id} pending payment",
+                               "object_ref": invoice.invoice_id})
+        for item in self._inventory_items:
+            if item.current_stock <= 0:
+                alerts.append({"type": "out_of_stock", "severity": "warning",
+                               "message": f"{item.name} ({item.sku}) is out of stock",
+                               "object_ref": item.sku})
+        for blocked in self.list_blocked_actions():
+            if getattr(blocked, "review_status", getattr(blocked, "status", "")) in ("blocked", "open", "under_review"):
+                alerts.append({"type": "blocked_action", "severity": "warning",
+                               "message": f"Blocked action {blocked.blocked_action_id} needs review",
+                               "object_ref": blocked.blocked_action_id})
+        return alerts
+
+    def search_purchase_history(self, query: str = "", vendor_id: str = "", status: str = "") -> list[dict]:
+        query_lower = query.lower().strip()
+        rows: list[dict] = []
+        for po in self._purchase_orders:
+            if vendor_id and po.vendor_id != vendor_id:
+                continue
+            if status and po.status != status:
+                continue
+            vendor = self.get_vendor(po.vendor_id)
+            vendor_name = vendor.vendor_name if vendor else po.vendor_id
+            haystack = f"{po.purchase_order_id} {po.purchase_requisition_id} {po.vendor_id} {vendor_name}".lower()
+            if query_lower and query_lower not in haystack:
+                continue
+            receipts = self.list_goods_receipts_by_po(po.purchase_order_id)
+            invoices = self.list_invoices_by_po(po.purchase_order_id)
+            rows.append({
+                "purchase_order_id": po.purchase_order_id,
+                "purchase_requisition_id": po.purchase_requisition_id,
+                "vendor_id": po.vendor_id,
+                "vendor_name": vendor_name,
+                "amount": po.amount,
+                "currency": po.currency,
+                "status": po.status,
+                "received": len(receipts) > 0,
+                "invoice_status": invoices[-1].status if invoices else None,
+                "payment_status": invoices[-1].payment_status if invoices else None,
+            })
+        return rows
 
 
 def _department_from_budget_code(budget_code: str) -> str:

@@ -210,6 +210,8 @@ class EvidenceDocumentCreateRequest(BaseModel):
     file_name: str
     description: str
     attached_by: str
+    content_base64: str = ""
+    content_type: str = ""
 
 
 class EvidenceDocumentResponse(EvidenceDocument):

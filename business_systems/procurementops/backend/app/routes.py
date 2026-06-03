@@ -692,6 +692,39 @@ def award_rfq(rfq_id: str, request: RFQAwardRequest) -> RFQ:
         _bad_request_from_value_error(exc)
 
 
+# --- Phase 32.4: dashboard, notifications, purchase history, document download ---
+
+@router.get("/dashboard")
+def dashboard():
+    return get_repository().dashboard_summary()
+
+
+@router.get("/notifications")
+def notifications():
+    alerts = get_repository().list_alerts()
+    return {"count": len(alerts), "items": alerts}
+
+
+@router.get("/purchase-history")
+def purchase_history(query: str = Query(default=""), vendor_id: str = Query(default=""), status: str = Query(default="")):
+    rows = get_repository().search_purchase_history(query=query, vendor_id=vendor_id, status=status)
+    return {"count": len(rows), "items": rows}
+
+
+@router.get("/evidence-documents/{evidence_id}/download")
+def download_evidence_document(evidence_id: str):
+    evidence = get_repository().get_evidence_document(evidence_id)
+    if evidence is None:
+        raise HTTPException(status_code=404, detail=f"Evidence document {evidence_id} not found.")
+    return {
+        "evidence_id": evidence.evidence_id,
+        "file_name": evidence.file_name,
+        "content_type": evidence.content_type,
+        "content_base64": evidence.content_base64,
+        "has_content": bool(evidence.content_base64),
+    }
+
+
 @router.get("/evidence-documents", response_model=EvidenceDocumentListResponse)
 def list_evidence_documents() -> EvidenceDocumentListResponse:
     items = get_repository().list_evidence_documents()

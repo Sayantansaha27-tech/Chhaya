@@ -175,6 +175,9 @@ class EvidenceDocument(BaseModel):
     description: str
     attached_by: str
     created_at: str
+    # Document upload (Phase 32.4): optional inline file content.
+    content_base64: str = ""
+    content_type: str = ""
 
 
 class ProcurementPolicyCheckResult(BaseModel):
