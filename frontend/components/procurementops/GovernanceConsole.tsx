@@ -166,12 +166,15 @@ export function GovernanceConsole() {
     <div className="min-h-screen bg-ink text-frost">
       <main className="mx-auto max-w-[1300px] px-4 py-8 md:px-6 lg:px-8">
         <header className="mb-6">
-          <Link
-            href="/"
-            className="mb-3 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-steel hover:text-frost"
-          >
-            <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" /> Command Center
-          </Link>
+          <div className="mb-3 flex flex-wrap items-center gap-3 text-xs font-semibold uppercase tracking-wide text-steel">
+            <Link href="/" className="inline-flex items-center gap-1.5 hover:text-frost">
+              <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" /> Command Center
+            </Link>
+            <span aria-hidden="true">·</span>
+            <Link href="/procurementops/ops" className="inline-flex items-center gap-1.5 hover:text-frost">
+              Operations Console
+            </Link>
+          </div>
           <h1 className="text-2xl font-semibold text-frost">ProcurementOps Governance Console</h1>
           <p className="mt-1 max-w-2xl text-sm text-steel">
             A real agent attempts a purchase order; Agent BlackBox governs the action before it executes;

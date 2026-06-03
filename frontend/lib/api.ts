@@ -246,3 +246,22 @@ export function explainCase(objectId: string): Promise<IntelligenceArtifact> {
     body: JSON.stringify({ object_id: objectId })
   });
 }
+
+// --- ProcurementOps Operations Console: generic list/get/action helpers (:8010) ---
+
+export type OpsListResponse = { count: number; items: Record<string, unknown>[] };
+
+export function opsList(path: string): Promise<OpsListResponse> {
+  return requestProcJson<OpsListResponse>(path);
+}
+
+export function opsGet<T = Record<string, unknown>>(path: string): Promise<T> {
+  return requestProcJson<T>(path);
+}
+
+export function opsAction<T = unknown>(path: string, body?: unknown): Promise<T> {
+  return requestProcJson<T>(path, {
+    method: "POST",
+    body: body !== undefined ? JSON.stringify(body) : undefined
+  });
+}

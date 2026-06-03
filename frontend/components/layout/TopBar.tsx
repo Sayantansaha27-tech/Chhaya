@@ -38,7 +38,14 @@ export function TopBar({ coreAvailable, integrationAvailable }: TopBarProps) {
             className="inline-flex items-center gap-2 rounded-md border border-signal/50 bg-signal/12 px-2.5 py-1 font-mono text-[11px] font-semibold uppercase text-frost transition hover:bg-signal/20"
           >
             <PlugZap className="h-3.5 w-3.5" aria-hidden="true" />
-            ProcurementOps Console
+            Governance Console
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+          <Link
+            href="/procurementops/ops"
+            className="inline-flex items-center gap-2 rounded-md border border-line bg-white/5 px-2.5 py-1 font-mono text-[11px] font-semibold uppercase text-steel transition hover:text-frost"
+          >
+            Operations Console
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </div>

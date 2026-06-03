@@ -1581,6 +1581,12 @@ Planned future UI work should extend the command center rather than resurrect th
 - File: `business_systems/procurementops/backend/app/auth_roles.py`
 - Purpose: Defines ProcurementOps roles (requester, budget_owner, procurement_officer, risk_approver, admin) and a `require_role` FastAPI dependency enforcing segregation of duties on SoD-critical routes (vendor approve/block/review, approvals approve/reject, budget reserve, PO submit/approve + governed variants, PO create-attempts, admin state ops, registration). Also `enforce_approval_type_role` + `APPROVAL_TYPE_ROLE` for per-approval-type segregation (each `ApprovalType` grantable only by its specialist role). No-op when the auth gate is disabled.
 
+### ProcurementOpsOperationsConsole (frontend)
+
+- Status: Implemented 2026-06-03
+- File: `frontend/components/procurementops/OperationsConsole.tsx`; route `frontend/app/procurementops/ops/page.tsx`
+- Purpose: Full operator UI for ProcurementOps — browse AND act. A declarative entity config drives generic tables + per-row actions + forms for vendors (review/approve/block), purchase requests (create + submit/approve/reject/convert), requisitions (governed PO attempt / assess / remediate / orchestrate), budgets (check/reserve) + reservations, approvals (request/approve/reject), purchase orders (governed submit/approve/cancel), evidence (attach), blocked actions (review/close), agent timeline, and policies. Uses the shared API key (superkey) via `opsList`/`opsAction`; PO commits remain governed (unsafe → 403 surfaced in the result panel). Linked from the Command Center top bar and the Governance Console.
+
 ### LiveScenarioSuite
 
 - Status: Implemented 2026-06-02
