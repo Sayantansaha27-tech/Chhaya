@@ -1,19 +1,37 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../lib/api", () => ({
   opsList: vi.fn().mockResolvedValue({ count: 0, items: [] }),
-  opsAction: vi.fn().mockResolvedValue({})
+  opsAction: vi.fn().mockResolvedValue({}),
+  opsGet: vi.fn().mockResolvedValue({
+    pending_approvals: 2,
+    open_purchase_orders: 3,
+    open_rfqs: 1,
+    outstanding_invoices: 1,
+    total_paid_spend: 12345,
+    blocked_actions: 0,
+    out_of_stock_items: ["ITEM-RICE"],
+    overdue_invoices: [],
+    top_vendors: [{ vendor_id: "VEND-001", vendor_name: "Acme", total_po_value: 50000 }]
+  })
 }));
 
 import { OperationsConsole } from "../components/procurementops/OperationsConsole";
 
 describe("OperationsConsole", () => {
-  it("renders the header and entity tabs", () => {
+  it("renders the header and entity tabs including the procure-to-pay surfaces", () => {
     render(<OperationsConsole />);
     expect(screen.getByText("ProcurementOps Operations Console")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Vendors" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Purchase Orders" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Approvals" })).toBeInTheDocument();
+    for (const tab of ["Dashboard", "Vendors", "Purchase Orders", "Inventory", "Goods Receipts", "Invoices", "RFQ / Quotes", "Purchase History"]) {
+      expect(screen.getByRole("button", { name: tab })).toBeInTheDocument();
+    }
+  });
+
+  it("lands on the dashboard and renders KPI tiles", async () => {
+    render(<OperationsConsole />);
+    await waitFor(() => expect(screen.getByText("Pending approvals")).toBeInTheDocument());
+    expect(screen.getByText("Top vendors by PO value")).toBeInTheDocument();
+    expect(screen.getByText("Notifications & alerts")).toBeInTheDocument();
   });
 });

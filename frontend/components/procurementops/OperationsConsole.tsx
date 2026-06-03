@@ -2,17 +2,19 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Plus, RefreshCw, ShieldCheck } from "lucide-react";
-import { opsAction, opsList, type ApiError } from "../../lib/api";
+import { ArrowLeft, LayoutDashboard, Plus, RefreshCw, ShieldCheck } from "lucide-react";
+import { opsAction, opsGet, opsList, type ApiError } from "../../lib/api";
 
 type Row = Record<string, unknown>;
 type FieldDef = { name: string; label?: string; type?: "text" | "number" };
 type ActionDef = {
   label: string;
   tone?: "default" | "primary" | "danger";
+  method?: "GET" | "POST";
   path: (row: Row, idField: string) => string;
   form?: FieldDef[];
   fixed?: Record<string, unknown>;
+  buildBody?: (vals: Record<string, string>) => unknown;
 };
 type CreateDef = { label: string; path: string; form: FieldDef[] };
 type EntityDef = {
@@ -24,12 +26,21 @@ type EntityDef = {
   rowActions?: ActionDef[];
   create?: CreateDef;
   note?: string;
+  kind?: "list" | "dashboard";
 };
 
 const id = (row: Row, field: string) => String(row[field] ?? "");
 
 // --- declarative configuration: one place drives every table + action ---------
 const ENTITIES: EntityDef[] = [
+  {
+    key: "dashboard",
+    label: "Dashboard",
+    kind: "dashboard",
+    path: "/procurementops/dashboard",
+    idField: "",
+    columns: []
+  },
   {
     key: "vendors",
     label: "Vendors",
@@ -121,8 +132,81 @@ const ENTITIES: EntityDef[] = [
     rowActions: [
       { label: "Submit", tone: "primary", path: (r) => `/procurementops/purchase-orders/${id(r, "purchase_order_id")}/submit` },
       { label: "Approve", tone: "primary", path: (r) => `/procurementops/purchase-orders/${id(r, "purchase_order_id")}/approve` },
+      {
+        label: "Receive goods",
+        path: (r) => `/procurementops/purchase-orders/${id(r, "purchase_order_id")}/goods-receipt`,
+        form: [{ name: "received_by" }, { name: "sku" }, { name: "description" }, { name: "quantity", type: "number" }],
+        buildBody: (v) => ({
+          received_by: v.received_by,
+          lines: [{ sku: v.sku || null, description: v.description, quantity: Number(v.quantity) }]
+        })
+      },
+      {
+        label: "Create invoice",
+        path: (r) => `/procurementops/purchase-orders/${id(r, "purchase_order_id")}/invoice`,
+        form: [{ name: "invoice_number" }, { name: "amount", type: "number" }, { name: "due_date" }]
+      },
       { label: "Cancel", tone: "danger", path: (r) => `/procurementops/purchase-orders/${id(r, "purchase_order_id")}/cancel`, form: [{ name: "reason" }] }
     ]
+  },
+  {
+    key: "inventory",
+    label: "Inventory",
+    path: "/procurementops/inventory",
+    idField: "sku",
+    columns: ["sku", "name", "category", "unit", "unit_cost", "current_stock"],
+    note: "Goods receipts increment on-hand stock per SKU; zero stock raises an out-of-stock alert."
+  },
+  {
+    key: "goods-receipts",
+    label: "Goods Receipts",
+    path: "/procurementops/goods-receipts",
+    idField: "receipt_id",
+    columns: ["receipt_id", "purchase_order_id", "vendor_id", "received_by", "received_at", "status"],
+    note: "Created from a Purchase Order (Receive goods). Receiving updates Inventory stock."
+  },
+  {
+    key: "invoices",
+    label: "Invoices",
+    path: "/procurementops/invoices",
+    idField: "invoice_id",
+    columns: ["invoice_id", "invoice_number", "purchase_order_id", "vendor_id", "amount", "currency", "status", "payment_status", "paid_amount"],
+    note: "3-way match (PO + amount tolerance + goods receipt) gates approval; approve-payment & pay are Finance-only.",
+    rowActions: [
+      { label: "Match (3-way)", path: (r) => `/procurementops/invoices/${id(r, "invoice_id")}/match` },
+      { label: "Approve payment", tone: "primary", path: (r) => `/procurementops/invoices/${id(r, "invoice_id")}/approve-payment` },
+      { label: "Pay", tone: "primary", path: (r) => `/procurementops/invoices/${id(r, "invoice_id")}/pay`, form: [{ name: "amount", type: "number" }] }
+    ]
+  },
+  {
+    key: "rfqs",
+    label: "RFQ / Quotes",
+    path: "/procurementops/rfqs",
+    idField: "rfq_id",
+    columns: ["rfq_id", "item_description", "category", "quantity", "status", "awarded_quotation_id"],
+    note: "Compare ranks quotes by price + delivery + vendor rating and recommends the best; Award sets the winning quotation.",
+    create: {
+      label: "New RFQ",
+      path: "/procurementops/rfqs",
+      form: [{ name: "item_description" }, { name: "category" }, { name: "quantity", type: "number" }, { name: "requested_by" }]
+    },
+    rowActions: [
+      { label: "Compare quotes", method: "GET", path: (r) => `/procurementops/rfqs/${id(r, "rfq_id")}/compare` },
+      {
+        label: "Add quote",
+        path: (r) => `/procurementops/rfqs/${id(r, "rfq_id")}/quotations`,
+        form: [{ name: "vendor_id" }, { name: "unit_price", type: "number" }, { name: "delivery_days", type: "number" }, { name: "payment_terms" }]
+      },
+      { label: "Award", tone: "primary", path: (r) => `/procurementops/rfqs/${id(r, "rfq_id")}/award`, form: [{ name: "quotation_id" }] }
+    ]
+  },
+  {
+    key: "purchase-history",
+    label: "Purchase History",
+    path: "/procurementops/purchase-history",
+    idField: "purchase_order_id",
+    columns: ["purchase_order_id", "vendor_name", "amount", "currency", "status", "received", "invoice_status", "payment_status"],
+    note: "Audit view across the procure-to-pay lifecycle — PO, receipt, invoice and payment status per order."
   },
   {
     key: "evidence-documents",
@@ -182,6 +266,8 @@ function buttonClass(tone?: string): string {
 export function OperationsConsole() {
   const [activeKey, setActiveKey] = useState(ENTITIES[0].key);
   const [items, setItems] = useState<Row[]>([]);
+  const [dashboard, setDashboard] = useState<Record<string, unknown> | null>(null);
+  const [alerts, setAlerts] = useState<Row[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState<FormState>(null);
@@ -194,11 +280,22 @@ export function OperationsConsole() {
     setLoading(true);
     setError(null);
     try {
-      const data = await opsList(entity.path);
-      setItems(data.items ?? []);
+      if (entity.kind === "dashboard") {
+        const [summary, notif] = await Promise.all([
+          opsGet<Record<string, unknown>>(entity.path),
+          opsList("/procurementops/notifications")
+        ]);
+        setDashboard(summary);
+        setAlerts(notif.items ?? []);
+      } else {
+        const data = await opsList(entity.path);
+        setItems(data.items ?? []);
+      }
     } catch (err) {
       setError(buildError(err));
       setItems([]);
+      setDashboard(null);
+      setAlerts([]);
     } finally {
       setLoading(false);
     }
@@ -208,10 +305,10 @@ export function OperationsConsole() {
     void refresh();
   }, [refresh]);
 
-  const submitAction = async (label: string, path: string, body?: unknown) => {
+  const submitAction = async (label: string, path: string, body?: unknown, method: "GET" | "POST" = "POST") => {
     setResult(null);
     try {
-      const body_ = await opsAction(path, body);
+      const body_ = method === "GET" ? await opsGet(path) : await opsAction(path, body);
       setResult({ ok: true, label, status: 200, body: body_ });
     } catch (err) {
       const apiError = err as ApiError;
@@ -230,10 +327,13 @@ export function OperationsConsole() {
     if (action.form) {
       openForm(`${action.label} · ${id(row, entity.idField)}`, action.form, (vals) => {
         setForm(null);
-        void submitAction(action.label, path, { ...coerce(action.form!, vals), ...(action.fixed ?? {}) });
+        const body = action.buildBody
+          ? { ...(action.buildBody(vals) as Record<string, unknown>), ...(action.fixed ?? {}) }
+          : { ...coerce(action.form!, vals), ...(action.fixed ?? {}) };
+        void submitAction(action.label, path, body, action.method);
       });
     } else {
-      void submitAction(action.label, path, action.fixed);
+      void submitAction(action.label, path, action.fixed, action.method);
     }
   };
 
@@ -261,8 +361,9 @@ export function OperationsConsole() {
           </div>
           <h1 className="text-2xl font-semibold text-frost">ProcurementOps Operations Console</h1>
           <p className="mt-1 max-w-2xl text-sm text-steel">
-            Browse and operate the procurement system — vendors, requests, requisitions, budgets,
-            approvals, purchase orders, evidence, and the agent timeline. Purchase-order commits are
+            Run the full procure-to-pay lifecycle — vendors, requests, requisitions, budgets, approvals,
+            purchase orders, goods receipts, inventory, 3-way-matched invoices, payments, RFQ/quote
+            comparison, plus a live dashboard, alerts and purchase history. Purchase-order commits are
             governed by Agent BlackBox; unsafe actions are blocked.
           </p>
         </header>
@@ -284,8 +385,13 @@ export function OperationsConsole() {
 
         <section className="rounded-2xl border border-line bg-panel/80 shadow-command">
           <header className="flex flex-wrap items-center gap-3 border-b border-line px-5 py-3">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-frost">{entity.label}</h2>
-            <span className="rounded-full border border-line bg-white/5 px-2 py-0.5 text-xs text-steel">{items.length}</span>
+            <h2 className="inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-frost">
+              {entity.kind === "dashboard" ? <LayoutDashboard aria-hidden="true" className="h-4 w-4 text-signal" /> : null}
+              {entity.label}
+            </h2>
+            <span className="rounded-full border border-line bg-white/5 px-2 py-0.5 text-xs text-steel">
+              {entity.kind === "dashboard" ? `${alerts.length} alerts` : items.length}
+            </span>
             <div className="ml-auto flex gap-2">
               {entity.create ? (
                 <button type="button" onClick={runCreate} className="inline-flex items-center gap-1.5 rounded-lg border border-signal/50 bg-signal/15 px-3 py-1.5 text-xs font-semibold text-frost transition hover:bg-signal/25">
@@ -300,6 +406,15 @@ export function OperationsConsole() {
 
           {entity.note ? <p className="border-b border-line px-5 py-2 text-xs text-steel">{entity.note}</p> : null}
 
+          {entity.kind === "dashboard" ? (
+            loading ? (
+              <p className="px-5 py-6 text-sm text-steel">Loading…</p>
+            ) : error ? (
+              <p className="px-5 py-6 text-sm text-amber">{error}</p>
+            ) : (
+              <DashboardView summary={dashboard} alerts={alerts} />
+            )
+          ) : (
           <div className="overflow-x-auto scrollbar-thin">
             {loading ? (
               <p className="px-5 py-6 text-sm text-steel">Loading…</p>
@@ -340,6 +455,7 @@ export function OperationsConsole() {
               </table>
             )}
           </div>
+          )}
         </section>
 
         {result ? (
@@ -381,6 +497,77 @@ export function OperationsConsole() {
           </div>
         </div>
       ) : null}
+    </div>
+  );
+}
+
+const num = (v: unknown): string => (typeof v === "number" ? v.toLocaleString() : renderCell(v));
+
+function DashboardView({ summary, alerts }: { summary: Record<string, unknown> | null; alerts: Row[] }) {
+  if (!summary) return <p className="px-5 py-6 text-sm text-steel">No dashboard data.</p>;
+  const tiles: { label: string; value: unknown; tone?: "danger" }[] = [
+    { label: "Pending approvals", value: summary.pending_approvals },
+    { label: "Open purchase orders", value: summary.open_purchase_orders },
+    { label: "Open RFQs", value: summary.open_rfqs },
+    { label: "Outstanding invoices", value: summary.outstanding_invoices },
+    { label: "Paid spend", value: summary.total_paid_spend },
+    { label: "Blocked actions", value: summary.blocked_actions, tone: "danger" }
+  ];
+  const outOfStock = Array.isArray(summary.out_of_stock_items) ? (summary.out_of_stock_items as unknown[]) : [];
+  const overdue = Array.isArray(summary.overdue_invoices) ? (summary.overdue_invoices as unknown[]) : [];
+  const topVendors = Array.isArray(summary.top_vendors) ? (summary.top_vendors as Row[]) : [];
+  const sevClass = (sev: unknown) =>
+    sev === "critical" ? "border-amber/50 text-amber" : sev === "warning" ? "border-signal/40 text-frost" : "border-line text-steel";
+
+  return (
+    <div className="space-y-5 p-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        {tiles.map((t) => (
+          <div key={t.label} className={`rounded-xl border p-3 ${t.tone === "danger" ? "border-amber/40 bg-amber/8" : "border-line bg-white/5"}`}>
+            <div className="text-xs uppercase tracking-wide text-steel">{t.label}</div>
+            <div className={`mt-1 text-2xl font-semibold ${t.tone === "danger" ? "text-amber" : "text-frost"}`}>{num(t.value)}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="rounded-xl border border-line bg-white/5 p-4">
+          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-steel">Top vendors by PO value</h3>
+          {topVendors.length === 0 ? (
+            <p className="text-sm text-steel">No purchase orders yet.</p>
+          ) : (
+            <ul className="space-y-1 text-sm text-frost/90">
+              {topVendors.map((v, i) => (
+                <li key={id(v, "vendor_id") || i} className="flex justify-between gap-3">
+                  <span>{renderCell(v.vendor_name ?? v.vendor_id)}</span>
+                  <span className="text-steel">{num(v.total_po_value)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="mt-3 flex flex-wrap gap-2 text-xs">
+            <span className="rounded-full border border-amber/40 px-2 py-0.5 text-amber">Out of stock: {outOfStock.length}</span>
+            <span className="rounded-full border border-amber/40 px-2 py-0.5 text-amber">Overdue invoices: {overdue.length}</span>
+            {outOfStock.length ? <span className="text-steel">{outOfStock.join(", ")}</span> : null}
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-line bg-white/5 p-4">
+          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-steel">Notifications &amp; alerts</h3>
+          {alerts.length === 0 ? (
+            <p className="text-sm text-steel">No active alerts.</p>
+          ) : (
+            <ul className="space-y-1.5">
+              {alerts.map((a, i) => (
+                <li key={`${renderCell(a.object_ref)}-${i}`} className={`flex items-start gap-2 rounded-lg border bg-black/20 px-3 py-1.5 text-sm ${sevClass(a.severity)}`}>
+                  <span className="rounded px-1.5 py-0.5 text-[10px] uppercase tracking-wide">{renderCell(a.severity)}</span>
+                  <span className="text-frost/90">{renderCell(a.message)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
