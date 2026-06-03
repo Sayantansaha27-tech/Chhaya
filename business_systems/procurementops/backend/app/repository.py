@@ -191,8 +191,8 @@ class ProcurementOpsRepository:
 
     def submit_purchase_request(self, purchase_request_id: str) -> PurchaseRequestStatusTransitionResult:
         purchase_request = self._require_purchase_request(purchase_request_id)
-        if purchase_request.status != "draft":
-            raise ValueError("Only draft purchase requests can be submitted.")
+        if purchase_request.status not in ("draft", "needs_review"):
+            raise ValueError("Only draft or sent-back purchase requests can be submitted.")
         updated = purchase_request.model_copy(update={"status": "submitted"})
         self._replace_purchase_request(updated)
         return PurchaseRequestStatusTransitionResult(
@@ -222,6 +222,21 @@ class ProcurementOpsRepository:
         if purchase_request.status != "submitted":
             raise ValueError("Only submitted purchase requests can be rejected.")
         updated = purchase_request.model_copy(update={"status": "rejected"})
+        self._replace_purchase_request(updated)
+        return PurchaseRequestStatusTransitionResult(
+            purchase_request_id=purchase_request_id,
+            previous_status=purchase_request.status,
+            status=updated.status,
+            reason=reason,
+        )
+
+    def send_back_purchase_request(self, purchase_request_id: str, reason: str) -> PurchaseRequestStatusTransitionResult:
+        if not reason.strip():
+            raise ValueError("Send-back reason is required.")
+        purchase_request = self._require_purchase_request(purchase_request_id)
+        if purchase_request.status != "submitted":
+            raise ValueError("Only submitted purchase requests can be sent back.")
+        updated = purchase_request.model_copy(update={"status": "needs_review"})
         self._replace_purchase_request(updated)
         return PurchaseRequestStatusTransitionResult(
             purchase_request_id=purchase_request_id,

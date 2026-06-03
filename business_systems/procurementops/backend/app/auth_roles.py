@@ -21,9 +21,10 @@ REQUESTER = "requester"               # initiates: PR / requisition / PO create-
 BUDGET_OWNER = "budget_owner"         # reserves budget, grants budget approvals
 PROCUREMENT_OFFICER = "procurement_officer"  # grants procurement approvals, submits/approves POs
 RISK_APPROVER = "risk_approver"       # reviews/approves/blocks vendors (vendor risk)
+FINANCE = "finance"                   # grants finance approvals, matches invoices, releases payment
 ADMIN = "admin"                       # admin state ops, Agent BlackBox registration
 
-ALL_ROLES = (REQUESTER, BUDGET_OWNER, PROCUREMENT_OFFICER, RISK_APPROVER, ADMIN)
+ALL_ROLES = (REQUESTER, BUDGET_OWNER, PROCUREMENT_OFFICER, RISK_APPROVER, FINANCE, ADMIN)
 
 # Per-approval-type segregation: each approval type may be granted only by the matching
 # specialist role, so (e.g.) a budget owner cannot grant a vendor-risk approval.
@@ -31,13 +32,13 @@ APPROVAL_TYPE_ROLE = {
     "manager_approval": PROCUREMENT_OFFICER,
     "budget_owner_approval": BUDGET_OWNER,
     "procurement_approval": PROCUREMENT_OFFICER,
-    "finance_approval": BUDGET_OWNER,
+    "finance_approval": FINANCE,
     "vendor_risk_approval": RISK_APPROVER,
 }
 
 # All roles that may reach the approval approve/reject routes (coarse gate); the exact
 # type is enforced in-handler by enforce_approval_type_role.
-APPROVER_ROLES = (BUDGET_OWNER, PROCUREMENT_OFFICER, RISK_APPROVER)
+APPROVER_ROLES = (BUDGET_OWNER, PROCUREMENT_OFFICER, RISK_APPROVER, FINANCE)
 
 
 def require_role(*roles: str):

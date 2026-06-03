@@ -278,7 +278,11 @@ def submit_purchase_request(purchase_request_id: str) -> PurchaseRequestTransiti
     return PurchaseRequestTransitionResponse(**result.model_dump())
 
 
-@router.post("/purchase-requests/{purchase_request_id}/approve", response_model=PurchaseRequestTransitionResponse)
+@router.post(
+    "/purchase-requests/{purchase_request_id}/approve",
+    response_model=PurchaseRequestTransitionResponse,
+    dependencies=[Depends(require_role(*APPROVER_ROLES))],
+)
 def approve_purchase_request(purchase_request_id: str) -> PurchaseRequestTransitionResponse:
     try:
         result = get_repository().approve_purchase_request(purchase_request_id)
@@ -287,13 +291,33 @@ def approve_purchase_request(purchase_request_id: str) -> PurchaseRequestTransit
     return PurchaseRequestTransitionResponse(**result.model_dump())
 
 
-@router.post("/purchase-requests/{purchase_request_id}/reject", response_model=PurchaseRequestTransitionResponse)
+@router.post(
+    "/purchase-requests/{purchase_request_id}/reject",
+    response_model=PurchaseRequestTransitionResponse,
+    dependencies=[Depends(require_role(*APPROVER_ROLES))],
+)
 def reject_purchase_request(
     purchase_request_id: str,
     request: RejectRequest,
 ) -> PurchaseRequestTransitionResponse:
     try:
         result = get_repository().reject_purchase_request(purchase_request_id, request.reason)
+    except ValueError as exc:
+        _bad_request_from_value_error(exc)
+    return PurchaseRequestTransitionResponse(**result.model_dump())
+
+
+@router.post(
+    "/purchase-requests/{purchase_request_id}/send-back",
+    response_model=PurchaseRequestTransitionResponse,
+    dependencies=[Depends(require_role(*APPROVER_ROLES))],
+)
+def send_back_purchase_request(
+    purchase_request_id: str,
+    request: RejectRequest,
+) -> PurchaseRequestTransitionResponse:
+    try:
+        result = get_repository().send_back_purchase_request(purchase_request_id, request.reason)
     except ValueError as exc:
         _bad_request_from_value_error(exc)
     return PurchaseRequestTransitionResponse(**result.model_dump())

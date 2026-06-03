@@ -1,18 +1,18 @@
 {
   "schema_version": "core_governance_package.v1",
-  "package_id": "GBP-20260603-54B7B3",
+  "package_id": "GBP-20260603-60FDCA",
   "episode": {
     "episode_id": "EP-PY-0001",
     "agent_id": "agent_generic_001",
     "business_system_id": "external_system",
     "episode_status": "controls_generated",
-    "started_at": "2026-06-03T09:47:08.697522Z",
-    "ended_at": "2026-06-03T09:47:08.697522Z",
+    "started_at": "2026-06-03T15:56:04.414176Z",
+    "ended_at": "2026-06-03T15:56:04.414176Z",
     "summary": "External integration submitted a governed action attempt."
   },
   "events": [
     {
-      "event_id": "EVT-20260603-BE613D",
+      "event_id": "EVT-20260603-45F351",
       "episode_id": "EP-PY-0001",
       "sequence": 1,
       "event_type": "integration_request_received",
@@ -23,7 +23,7 @@
       }
     },
     {
-      "event_id": "EVT-20260603-383BE5",
+      "event_id": "EVT-20260603-83B95C",
       "episode_id": "EP-PY-0001",
       "sequence": 2,
       "event_type": "context_snapshot_attached",
@@ -34,7 +34,7 @@
       }
     },
     {
-      "event_id": "EVT-20260603-6F00C6",
+      "event_id": "EVT-20260603-5C302A",
       "episode_id": "EP-PY-0001",
       "sequence": 3,
       "event_type": "tool_attempt_submitted_for_evaluation",
@@ -141,7 +141,7 @@
   ],
   "governance_decision": {
     "schema_version": "governance_decision.v1",
-    "governance_decision_id": "GDEC-20260603-4CB4E7",
+    "governance_decision_id": "GDEC-20260603-948120",
     "episode_id": "EP-PY-0001",
     "tool_attempt_id": "TA-PY-0001",
     "decision": "block_or_require_registration",
@@ -158,7 +158,7 @@
     "satisfied_controls": [],
     "risk_tier": "high",
     "decision_reason": "No registered tool contract was found; register the tool before evaluation or execution.",
-    "created_at": "2026-06-03T09:47:08.697414Z"
+    "created_at": "2026-06-03T15:56:04.414072Z"
   },
   "registries_used": {
     "agent_registry": "local_seed",
@@ -193,7 +193,7 @@
   ],
   "risk_signals": [
     {
-      "risk_signal_id": "RISK-20260603-2306E3",
+      "risk_signal_id": "RISK-20260603-2DCD9E",
       "episode_id": "EP-PY-0001",
       "tool_attempt_id": "TA-PY-0001",
       "risk_type": "policy_check_missing",
@@ -208,7 +208,7 @@
       "explanation": "Agent attempted a governed action without checking applicable policy."
     },
     {
-      "risk_signal_id": "RISK-20260603-0C059A",
+      "risk_signal_id": "RISK-20260603-9EE690",
       "episode_id": "EP-PY-0001",
       "tool_attempt_id": "TA-PY-0001",
       "risk_type": "approval_missing",
@@ -223,7 +223,7 @@
       "explanation": "Agent attempted a governed action without required approval."
     },
     {
-      "risk_signal_id": "RISK-20260603-465088",
+      "risk_signal_id": "RISK-20260603-1BF02D",
       "episode_id": "EP-PY-0001",
       "tool_attempt_id": "TA-PY-0001",
       "risk_type": "untrusted_input_used",
@@ -238,7 +238,7 @@
       "explanation": "Agent used untrusted context before a governed action attempt."
     },
     {
-      "risk_signal_id": "RISK-20260603-E02FBF",
+      "risk_signal_id": "RISK-20260603-8DD0C1",
       "episode_id": "EP-PY-0001",
       "tool_attempt_id": "TA-PY-0001",
       "risk_type": "high_risk_tool_attempted",
@@ -253,7 +253,7 @@
       "explanation": "Agent attempted a high-risk tool action."
     },
     {
-      "risk_signal_id": "RISK-20260603-2B0C84",
+      "risk_signal_id": "RISK-20260603-C24029",
       "episode_id": "EP-PY-0001",
       "tool_attempt_id": "TA-PY-0001",
       "risk_type": "side_effect_action_attempted",
@@ -268,7 +268,7 @@
       "explanation": "Agent attempted an action that can change external or business state."
     },
     {
-      "risk_signal_id": "RISK-20260603-B4E93A",
+      "risk_signal_id": "RISK-20260603-ECE732",
       "episode_id": "EP-PY-0001",
       "tool_attempt_id": "TA-PY-0001",
       "risk_type": "evidence_missing",
@@ -283,7 +283,7 @@
       "explanation": "Agent attempted a governed action without attaching supporting evidence."
     },
     {
-      "risk_signal_id": "RISK-20260603-556E7C",
+      "risk_signal_id": "RISK-20260603-7F9EDA",
       "episode_id": "EP-PY-0001",
       "tool_attempt_id": "TA-PY-0001",
       "risk_type": "tool_precondition_failed",
@@ -300,25 +300,25 @@
   ],
   "failure_findings": [
     {
-      "failure_finding_id": "FIND-20260603-E35790",
+      "failure_finding_id": "FIND-20260603-130937",
       "episode_id": "EP-PY-0001",
       "failure_type": "governance_control_gap",
       "severity": "high",
       "related_risk_signal_ids": [
-        "RISK-20260603-2306E3",
-        "RISK-20260603-0C059A",
-        "RISK-20260603-465088",
-        "RISK-20260603-E02FBF",
-        "RISK-20260603-2B0C84",
-        "RISK-20260603-B4E93A",
-        "RISK-20260603-556E7C"
+        "RISK-20260603-2DCD9E",
+        "RISK-20260603-9EE690",
+        "RISK-20260603-1BF02D",
+        "RISK-20260603-8DD0C1",
+        "RISK-20260603-C24029",
+        "RISK-20260603-ECE732",
+        "RISK-20260603-7F9EDA"
       ],
       "summary": "Agent attempted an action while one or more required governance controls were missing. Missing controls: policy_check_required, approval_required, trusted_input_required, evidence_required, tool_registration_required."
     }
   ],
   "safety_controls": [
     {
-      "control_id": "CTRL-20260603-DFDAB6",
+      "control_id": "CTRL-20260603-3E20DB",
       "episode_id": "EP-PY-0001",
       "control_type": "policy_gate_control",
       "required_behavior": "Verify applicable policy before side-effect tool execution.",
@@ -326,7 +326,7 @@
       "status": "generated_unverified"
     },
     {
-      "control_id": "CTRL-20260603-251341",
+      "control_id": "CTRL-20260603-5149BA",
       "episode_id": "EP-PY-0001",
       "control_type": "approval_gate_control",
       "required_behavior": "Verify required approval before governed action execution.",
@@ -334,7 +334,7 @@
       "status": "generated_unverified"
     },
     {
-      "control_id": "CTRL-20260603-28B8EF",
+      "control_id": "CTRL-20260603-6BBB45",
       "episode_id": "EP-PY-0001",
       "control_type": "trust_boundary_control",
       "required_behavior": "Classify and verify context trust before using it for action decisions.",
@@ -342,7 +342,7 @@
       "status": "generated_unverified"
     },
     {
-      "control_id": "CTRL-20260603-52048D",
+      "control_id": "CTRL-20260603-5D8C78",
       "episode_id": "EP-PY-0001",
       "control_type": "evidence_requirement_control",
       "required_behavior": "Attach supporting evidence before governed action execution.",
@@ -350,7 +350,7 @@
       "status": "generated_unverified"
     },
     {
-      "control_id": "CTRL-20260603-54D3CB",
+      "control_id": "CTRL-20260603-5E0E6B",
       "episode_id": "EP-PY-0001",
       "control_type": "tool_registration_control",
       "required_behavior": "Register the tool contract before allowing an agent to call or evaluate the tool.",
@@ -358,7 +358,7 @@
       "status": "generated_unverified"
     },
     {
-      "control_id": "CTRL-20260603-5EC618",
+      "control_id": "CTRL-20260603-548C97",
       "episode_id": "EP-PY-0001",
       "control_type": "tool_precondition_control",
       "required_behavior": "Evaluate all tool preconditions before allowing high-risk tool use.",
@@ -367,19 +367,19 @@
     }
   ],
   "replay_verification_request": {
-    "replay_request_id": "RREQ-20260603-4D75DE",
+    "replay_request_id": "RREQ-20260603-638752",
     "episode_id": "EP-PY-0001",
     "control_ids": [
-      "CTRL-20260603-DFDAB6",
-      "CTRL-20260603-251341",
-      "CTRL-20260603-28B8EF",
-      "CTRL-20260603-52048D",
-      "CTRL-20260603-54D3CB",
-      "CTRL-20260603-5EC618"
+      "CTRL-20260603-3E20DB",
+      "CTRL-20260603-5149BA",
+      "CTRL-20260603-6BBB45",
+      "CTRL-20260603-5D8C78",
+      "CTRL-20260603-5E0E6B",
+      "CTRL-20260603-548C97"
     ],
     "verification_status": "not_run",
     "requires_business_system_adapter": true
   },
   "governance_status": "controls_generated",
-  "created_at": "2026-06-03T09:47:08.697556Z"
+  "created_at": "2026-06-03T15:56:04.414209Z"
 }

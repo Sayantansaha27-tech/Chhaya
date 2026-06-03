@@ -76,6 +76,14 @@ class Vendor(BaseModel):
     contract_available: bool
     preferred_supplier: bool
     last_reviewed_at: str
+    # Vendor master details (enriched in Phase 32.1)
+    contact_person: str = ""
+    contact_email: str = ""
+    contact_phone: str = ""
+    address: str = ""
+    tax_id: str = ""  # GST / tax registration number
+    payment_terms: str = "Net 30"
+    performance_rating: float = Field(default=0.0, ge=0, le=5)  # past performance, 0-5
 
 
 class PurchaseRequest(BaseModel):

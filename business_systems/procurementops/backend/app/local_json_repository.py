@@ -126,6 +126,11 @@ class LocalJsonProcurementOpsRepository(ProcurementOpsRepository):
         self.persist("reject_purchase_request")
         return result
 
+    def send_back_purchase_request(self, purchase_request_id: str, reason: str):
+        result = super().send_back_purchase_request(purchase_request_id, reason)
+        self.persist("send_back_purchase_request")
+        return result
+
     def convert_request_to_requisition(self, purchase_request_id: str) -> PurchaseRequisition:
         result = super().convert_request_to_requisition(purchase_request_id)
         self.persist("convert_request_to_requisition")
