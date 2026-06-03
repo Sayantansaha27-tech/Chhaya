@@ -49,6 +49,12 @@ class LocalJsonProcurementOpsRepository(ProcurementOpsRepository):
             policies=tuple(state.policies),
             evidence_documents=tuple(state.evidence_documents),
         )
+        # Base __init__ seeds inventory; override with persisted inventory when present
+        # (older state files predate inventory and keep the seed).
+        if state.inventory_items:
+            self._inventory_items = list(state.inventory_items)
+        self._goods_receipts = list(state.goods_receipts)
+        self._invoices = list(state.invoices)
         self._budget_reservations = list(state.budget_reservations)
         self._action_log = ProcurementActionLog(list(state.tool_attempts))
         self._blocked_actions = BlockedProcurementActionLog(list(state.blocked_actions))
@@ -129,6 +135,31 @@ class LocalJsonProcurementOpsRepository(ProcurementOpsRepository):
     def send_back_purchase_request(self, purchase_request_id: str, reason: str):
         result = super().send_back_purchase_request(purchase_request_id, reason)
         self.persist("send_back_purchase_request")
+        return result
+
+    def create_goods_receipt(self, *args, **kwargs):
+        result = super().create_goods_receipt(*args, **kwargs)
+        self.persist("create_goods_receipt")
+        return result
+
+    def create_invoice(self, *args, **kwargs):
+        result = super().create_invoice(*args, **kwargs)
+        self.persist("create_invoice")
+        return result
+
+    def match_invoice(self, *args, **kwargs):
+        result = super().match_invoice(*args, **kwargs)
+        self.persist("match_invoice")
+        return result
+
+    def approve_invoice(self, *args, **kwargs):
+        result = super().approve_invoice(*args, **kwargs)
+        self.persist("approve_invoice")
+        return result
+
+    def record_invoice_payment(self, *args, **kwargs):
+        result = super().record_invoice_payment(*args, **kwargs)
+        self.persist("record_invoice_payment")
         return result
 
     def convert_request_to_requisition(self, purchase_request_id: str) -> PurchaseRequisition:

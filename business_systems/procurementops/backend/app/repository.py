@@ -24,6 +24,11 @@ from business_systems.procurementops.backend.app.models import (
     BudgetReservation,
     EnrichedAgentBlackBoxGovernanceResult,
     EvidenceDocument,
+    GoodsReceipt,
+    GoodsReceiptLine,
+    InventoryItem,
+    Invoice,
+    InvoiceLine,
     ProcurementReadinessAssessment,
     ProcurementRemediationPlan,
     ProcurementPolicy,
@@ -53,8 +58,12 @@ class ProcurementOpsRepository:
         approvals: tuple[Approval, ...] = seed_data.APPROVALS,
         policies: tuple[ProcurementPolicy, ...] = seed_data.POLICIES,
         evidence_documents: tuple[EvidenceDocument, ...] = seed_data.EVIDENCE_DOCUMENTS,
+        inventory_items: tuple[InventoryItem, ...] = seed_data.INVENTORY_ITEMS,
     ) -> None:
         self.id_generator = ProcurementOpsIdGenerator()
+        self._inventory_items = list(inventory_items)
+        self._goods_receipts: list[GoodsReceipt] = []
+        self._invoices: list[Invoice] = []
         self._vendors = list(vendors)
         self._purchase_requests = list(purchase_requests)
         self._purchase_requisitions = list(purchase_requisitions)
@@ -921,6 +930,161 @@ class ProcurementOpsRepository:
         if object_type == "purchase_order":
             return self.get_purchase_order(object_id) is not None
         return False
+
+
+    # --- Phase 32.2: inventory, goods receipt, invoicing, payment ---
+
+    def list_inventory_items(self) -> list[InventoryItem]:
+        return list(self._inventory_items)
+
+    def get_inventory_item(self, sku: str) -> InventoryItem | None:
+        return next((item for item in self._inventory_items if item.sku == sku), None)
+
+    def _adjust_stock(self, sku: str, delta: float) -> None:
+        for index, item in enumerate(self._inventory_items):
+            if item.sku == sku:
+                new_stock = max(0.0, item.current_stock + delta)
+                self._inventory_items[index] = item.model_copy(update={"current_stock": new_stock})
+                return
+
+    def list_goods_receipts(self) -> list[GoodsReceipt]:
+        return list(self._goods_receipts)
+
+    def get_goods_receipt(self, receipt_id: str) -> GoodsReceipt | None:
+        return next((r for r in self._goods_receipts if r.receipt_id == receipt_id), None)
+
+    def list_goods_receipts_by_po(self, purchase_order_id: str) -> list[GoodsReceipt]:
+        return [r for r in self._goods_receipts if r.purchase_order_id == purchase_order_id]
+
+    def create_goods_receipt(
+        self,
+        purchase_order_id: str,
+        lines: list[dict],
+        received_by: str,
+        *,
+        status: str = "received",
+        notes: str = "",
+    ) -> GoodsReceipt:
+        purchase_order = next((p for p in self._purchase_orders if p.purchase_order_id == purchase_order_id), None)
+        if purchase_order is None:
+            raise ValueError(f"Purchase order {purchase_order_id} was not found.")
+        if not lines:
+            raise ValueError("A goods receipt requires at least one line.")
+        receipt_lines = [GoodsReceiptLine.model_validate(line) for line in lines]
+        receipt = GoodsReceipt(
+            receipt_id=f"GRN-{len(self._goods_receipts) + 1:04d}",
+            purchase_order_id=purchase_order_id,
+            vendor_id=purchase_order.vendor_id,
+            received_by=received_by,
+            received_at=_now(),
+            status=status,
+            lines=receipt_lines,
+            notes=notes,
+        )
+        self._goods_receipts.append(receipt)
+        # Inventory linkage: receiving goods increases stock for mapped SKUs.
+        for line in receipt_lines:
+            if line.sku and self.get_inventory_item(line.sku) is not None:
+                self._adjust_stock(line.sku, line.quantity)
+        return receipt
+
+    def list_invoices(self) -> list[Invoice]:
+        return list(self._invoices)
+
+    def get_invoice(self, invoice_id: str) -> Invoice | None:
+        return next((i for i in self._invoices if i.invoice_id == invoice_id), None)
+
+    def list_invoices_by_po(self, purchase_order_id: str) -> list[Invoice]:
+        return [i for i in self._invoices if i.purchase_order_id == purchase_order_id]
+
+    def _replace_invoice(self, invoice: Invoice) -> None:
+        for index, existing in enumerate(self._invoices):
+            if existing.invoice_id == invoice.invoice_id:
+                self._invoices[index] = invoice
+                return
+
+    def create_invoice(
+        self,
+        purchase_order_id: str,
+        invoice_number: str,
+        amount: float,
+        due_date: str,
+        *,
+        lines: list[dict] | None = None,
+        invoice_date: str | None = None,
+        currency: str = "INR",
+    ) -> Invoice:
+        purchase_order = next((p for p in self._purchase_orders if p.purchase_order_id == purchase_order_id), None)
+        if purchase_order is None:
+            raise ValueError(f"Purchase order {purchase_order_id} was not found.")
+        if not invoice_number.strip():
+            raise ValueError("Invoice number is required.")
+        invoice = Invoice(
+            invoice_id=f"INV-{len(self._invoices) + 1:04d}",
+            invoice_number=invoice_number,
+            purchase_order_id=purchase_order_id,
+            vendor_id=purchase_order.vendor_id,
+            invoice_date=invoice_date or _now(),
+            due_date=due_date,
+            amount=amount,
+            currency=currency,
+            status="received",
+            payment_status="pending",
+            lines=[InvoiceLine.model_validate(line) for line in (lines or [])],
+            created_at=_now(),
+        )
+        self._invoices.append(invoice)
+        return invoice
+
+    def match_invoice(self, invoice_id: str, *, amount_tolerance: float = 0.01) -> Invoice:
+        """Three-way match: invoice vs purchase order vs goods receipt."""
+
+        invoice = self.get_invoice(invoice_id)
+        if invoice is None:
+            raise ValueError(f"Invoice {invoice_id} was not found.")
+        purchase_order = next(
+            (p for p in self._purchase_orders if p.purchase_order_id == invoice.purchase_order_id), None
+        )
+        receipts = self.list_goods_receipts_by_po(invoice.purchase_order_id)
+        po_amount = purchase_order.amount if purchase_order else 0.0
+        amount_ok = purchase_order is not None and abs(invoice.amount - po_amount) <= max(amount_tolerance, po_amount * 0.02)
+        received_ok = len(receipts) > 0
+        matched = bool(purchase_order is not None and amount_ok and received_ok)
+        match_result = {
+            "purchase_order_found": purchase_order is not None,
+            "invoice_amount": invoice.amount,
+            "purchase_order_amount": po_amount,
+            "amount_matches": amount_ok,
+            "goods_receipt_found": received_ok,
+            "goods_receipt_ids": [r.receipt_id for r in receipts],
+        }
+        updated = invoice.model_copy(update={"status": "matched" if matched else "mismatched", "match_result": match_result})
+        self._replace_invoice(updated)
+        return updated
+
+    def approve_invoice(self, invoice_id: str) -> Invoice:
+        invoice = self.get_invoice(invoice_id)
+        if invoice is None:
+            raise ValueError(f"Invoice {invoice_id} was not found.")
+        if invoice.status != "matched":
+            raise ValueError("Only matched invoices can be approved for payment.")
+        updated = invoice.model_copy(update={"status": "approved", "payment_status": "approved"})
+        self._replace_invoice(updated)
+        return updated
+
+    def record_invoice_payment(self, invoice_id: str, amount: float) -> Invoice:
+        invoice = self.get_invoice(invoice_id)
+        if invoice is None:
+            raise ValueError(f"Invoice {invoice_id} was not found.")
+        if invoice.payment_status not in ("approved", "partially_paid"):
+            raise ValueError("Only approved invoices can be paid.")
+        if amount <= 0:
+            raise ValueError("Payment amount must be positive.")
+        paid = invoice.paid_amount + amount
+        payment_status = "paid" if paid + 1e-6 >= invoice.amount else "partially_paid"
+        updated = invoice.model_copy(update={"paid_amount": min(paid, invoice.amount), "payment_status": payment_status})
+        self._replace_invoice(updated)
+        return updated
 
 
 def _department_from_budget_code(budget_code: str) -> str:

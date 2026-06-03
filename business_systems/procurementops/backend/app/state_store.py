@@ -63,6 +63,7 @@ class ProcurementOpsStateStore:
             approvals=list(seed_data.APPROVALS),
             policies=list(seed_data.POLICIES),
             evidence_documents=list(seed_data.EVIDENCE_DOCUMENTS),
+            inventory_items=list(seed_data.INVENTORY_ITEMS),
             metadata={
                 "storage_mode": "local_json",
                 "source": "seed_or_runtime",
@@ -108,6 +109,9 @@ class ProcurementOpsStateStore:
             readiness_assessments=repository.list_readiness_assessments(),
             remediation_plans=repository.list_remediation_plans(),
             agent_activity_events=repository.list_agent_activities(),
+            inventory_items=repository.list_inventory_items(),
+            goods_receipts=repository.list_goods_receipts(),
+            invoices=repository.list_invoices(),
             metadata={
                 "storage_mode": "local_json",
                 "source": "seed_or_runtime",

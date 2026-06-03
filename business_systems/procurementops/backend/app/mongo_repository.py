@@ -22,6 +22,9 @@ from business_systems.procurementops.backend.app.models import (
     Budget,
     BudgetReservation,
     EvidenceDocument,
+    GoodsReceipt,
+    InventoryItem,
+    Invoice,
     ProcurementPolicy,
     ProcurementReadinessAssessment,
     ProcurementRemediationPlan,
@@ -53,6 +56,9 @@ COLLECTIONS: dict[str, tuple[str, str, Any]] = {
     "readiness_assessments": ("proc_readiness_assessments", "assessment_id", ProcurementReadinessAssessment),
     "remediation_plans": ("proc_remediation_plans", "remediation_plan_id", ProcurementRemediationPlan),
     "agent_activity_events": ("proc_agent_activity_events", "activity_id", AgentActivityEvent),
+    "inventory_items": ("proc_inventory_items", "sku", InventoryItem),
+    "goods_receipts": ("proc_goods_receipts", "receipt_id", GoodsReceipt),
+    "invoices": ("proc_invoices", "invoice_id", Invoice),
 }
 
 
@@ -74,7 +80,10 @@ class MongoProcurementOpsRepository(ProcurementOpsRepository):
             approvals=tuple(loaded["approvals"]),
             policies=tuple(loaded["policies"]),
             evidence_documents=tuple(loaded["evidence_documents"]),
+            inventory_items=tuple(loaded["inventory_items"]),
         )
+        self._goods_receipts = list(loaded["goods_receipts"])
+        self._invoices = list(loaded["invoices"])
         self._budget_reservations = list(loaded["budget_reservations"])
         self._action_log = ProcurementActionLog(list(loaded["tool_attempts"]))
         self._blocked_actions = BlockedProcurementActionLog(list(loaded["blocked_actions"]))
@@ -200,6 +209,31 @@ class MongoProcurementOpsRepository(ProcurementOpsRepository):
     def send_back_purchase_request(self, purchase_request_id: str, reason: str):
         result = super().send_back_purchase_request(purchase_request_id, reason)
         self.persist_all("send_back_purchase_request")
+        return result
+
+    def create_goods_receipt(self, *args, **kwargs):
+        result = super().create_goods_receipt(*args, **kwargs)
+        self.persist_all("create_goods_receipt")
+        return result
+
+    def create_invoice(self, *args, **kwargs):
+        result = super().create_invoice(*args, **kwargs)
+        self.persist_all("create_invoice")
+        return result
+
+    def match_invoice(self, *args, **kwargs):
+        result = super().match_invoice(*args, **kwargs)
+        self.persist_all("match_invoice")
+        return result
+
+    def approve_invoice(self, *args, **kwargs):
+        result = super().approve_invoice(*args, **kwargs)
+        self.persist_all("approve_invoice")
+        return result
+
+    def record_invoice_payment(self, *args, **kwargs):
+        result = super().record_invoice_payment(*args, **kwargs)
+        self.persist_all("record_invoice_payment")
         return result
 
     def convert_request_to_requisition(self, purchase_request_id: str) -> PurchaseRequisition:
@@ -385,6 +419,7 @@ class MongoProcurementOpsRepository(ProcurementOpsRepository):
             "approvals": seed_data.APPROVALS,
             "policies": seed_data.POLICIES,
             "evidence_documents": seed_data.EVIDENCE_DOCUMENTS,
+            "inventory_items": seed_data.INVENTORY_ITEMS,
         }
         for state_key, items in seed_items.items():
             collection_name, id_field, _model = COLLECTIONS[state_key]
@@ -438,6 +473,9 @@ class MongoProcurementOpsRepository(ProcurementOpsRepository):
             "readiness_assessments": self.list_readiness_assessments(),
             "remediation_plans": self.list_remediation_plans(),
             "agent_activity_events": self.list_agent_activities(),
+            "inventory_items": self.list_inventory_items(),
+            "goods_receipts": self.list_goods_receipts(),
+            "invoices": self.list_invoices(),
         }
         return mapping[state_key]
 
@@ -464,6 +502,9 @@ class MongoProcurementOpsRepository(ProcurementOpsRepository):
             readiness_assessments=self.list_readiness_assessments(),
             remediation_plans=self.list_remediation_plans(),
             agent_activity_events=self.list_agent_activities(),
+            inventory_items=self.list_inventory_items(),
+            goods_receipts=self.list_goods_receipts(),
+            invoices=self.list_invoices(),
             metadata={
                 "storage_mode": self.storage_mode,
                 "source": "mongodb",

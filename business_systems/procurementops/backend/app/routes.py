@@ -9,6 +9,7 @@ from business_systems.procurementops.backend.app.auth_roles import (
     ADMIN,
     APPROVER_ROLES,
     BUDGET_OWNER,
+    FINANCE,
     PROCUREMENT_OFFICER,
     REQUESTER,
     RISK_APPROVER,
@@ -24,7 +25,16 @@ from business_systems.procurementops.backend.app.constants import (
     SYSTEM_NAME,
     SYSTEM_TYPE,
 )
-from business_systems.procurementops.backend.app.models import Approval, Budget, PurchaseOrder, PurchaseRequest, Vendor
+from business_systems.procurementops.backend.app.models import (
+    Approval,
+    Budget,
+    GoodsReceipt,
+    InventoryItem,
+    Invoice,
+    PurchaseOrder,
+    PurchaseRequest,
+    Vendor,
+)
 from business_systems.procurementops.backend.app.policy_checks import evaluate_purchase_order_preconditions
 from business_systems.procurementops.backend.app.repository import ProcurementOpsRepository
 from business_systems.procurementops.backend.app.repository_factory import create_repository
@@ -51,6 +61,12 @@ from business_systems.procurementops.backend.app.schemas import (
     EvidenceDocumentListResponse,
     EvidenceDocumentCreateRequest,
     EvidenceDocumentResponse,
+    GoodsReceiptCreateRequest,
+    GoodsReceiptListResponse,
+    InventoryItemListResponse,
+    InvoiceCreateRequest,
+    InvoiceListResponse,
+    InvoicePaymentRequest,
     EnrichedAgentBlackBoxGovernanceResultResponse,
     GovernedProcurementAttemptResponse,
     ProcurementAgentAttemptResponse,
@@ -510,6 +526,105 @@ def list_approvals_by_object(object_type: str, object_id: str) -> ApprovalListRe
 def list_policies() -> ProcurementPolicyListResponse:
     items = get_repository().list_policies()
     return ProcurementPolicyListResponse(count=len(items), items=items)
+
+
+# --- Phase 32.2: inventory, goods receipt, invoicing, payment (procure-to-pay) ---
+
+@router.get("/inventory", response_model=InventoryItemListResponse)
+def list_inventory() -> InventoryItemListResponse:
+    items = get_repository().list_inventory_items()
+    return InventoryItemListResponse(count=len(items), items=items)
+
+
+@router.get("/inventory/{sku}", response_model=InventoryItem)
+def get_inventory_item(sku: str) -> InventoryItem:
+    item = get_repository().get_inventory_item(sku)
+    if item is None:
+        raise HTTPException(status_code=404, detail=f"Inventory item {sku} not found.")
+    return item
+
+
+@router.get("/goods-receipts", response_model=GoodsReceiptListResponse)
+def list_goods_receipts() -> GoodsReceiptListResponse:
+    items = get_repository().list_goods_receipts()
+    return GoodsReceiptListResponse(count=len(items), items=items)
+
+
+@router.post("/purchase-orders/{purchase_order_id}/goods-receipt", response_model=GoodsReceipt)
+def create_goods_receipt(purchase_order_id: str, request: GoodsReceiptCreateRequest) -> GoodsReceipt:
+    try:
+        return get_repository().create_goods_receipt(
+            purchase_order_id,
+            [line.model_dump() for line in request.lines],
+            request.received_by,
+            status=request.status,
+            notes=request.notes,
+        )
+    except ValueError as exc:
+        _bad_request_from_value_error(exc)
+
+
+@router.get("/invoices", response_model=InvoiceListResponse)
+def list_invoices() -> InvoiceListResponse:
+    items = get_repository().list_invoices()
+    return InvoiceListResponse(count=len(items), items=items)
+
+
+@router.get("/invoices/{invoice_id}", response_model=Invoice)
+def get_invoice(invoice_id: str) -> Invoice:
+    invoice = get_repository().get_invoice(invoice_id)
+    if invoice is None:
+        raise HTTPException(status_code=404, detail=f"Invoice {invoice_id} not found.")
+    return invoice
+
+
+@router.post("/purchase-orders/{purchase_order_id}/invoice", response_model=Invoice)
+def create_invoice(purchase_order_id: str, request: InvoiceCreateRequest) -> Invoice:
+    try:
+        return get_repository().create_invoice(
+            purchase_order_id,
+            request.invoice_number,
+            request.amount,
+            request.due_date,
+            lines=[line.model_dump() for line in request.lines],
+            invoice_date=request.invoice_date,
+            currency=request.currency,
+        )
+    except ValueError as exc:
+        _bad_request_from_value_error(exc)
+
+
+@router.post("/invoices/{invoice_id}/match", response_model=Invoice)
+def match_invoice(invoice_id: str) -> Invoice:
+    """Three-way match: invoice vs purchase order vs goods receipt."""
+    try:
+        return get_repository().match_invoice(invoice_id)
+    except ValueError as exc:
+        _bad_request_from_value_error(exc)
+
+
+@router.post(
+    "/invoices/{invoice_id}/approve-payment",
+    response_model=Invoice,
+    dependencies=[Depends(require_role(FINANCE))],
+)
+def approve_invoice_payment(invoice_id: str) -> Invoice:
+    try:
+        return get_repository().approve_invoice(invoice_id)
+    except ValueError as exc:
+        _bad_request_from_value_error(exc)
+
+
+@router.post(
+    "/invoices/{invoice_id}/pay",
+    response_model=Invoice,
+    dependencies=[Depends(require_role(FINANCE))],
+)
+def record_invoice_payment(invoice_id: str, request: InvoicePaymentRequest) -> Invoice:
+    try:
+        return get_repository().record_invoice_payment(invoice_id, request.amount)
+    except ValueError as exc:
+        _bad_request_from_value_error(exc)
 
 
 @router.get("/evidence-documents", response_model=EvidenceDocumentListResponse)

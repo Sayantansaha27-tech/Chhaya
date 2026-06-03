@@ -15,6 +15,9 @@ from business_systems.procurementops.backend.app.models import (
     BudgetReservation,
     EnrichedAgentBlackBoxGovernanceResult,
     EvidenceDocument,
+    GoodsReceipt,
+    InventoryItem,
+    Invoice,
     ProcurementAgentProfile,
     ProcurementReadinessAssessment,
     ProcurementRemediationPlan,
@@ -372,3 +375,52 @@ class ProcurementOrchestrationResponse(BaseModel):
     governed_retry_result: GovernedProcurementAttemptResponse | None
     final_outcome: str
     agent_timeline: list[AgentActivityEvent]
+
+
+# --- Phase 32.2: inventory, goods receipt, invoicing, payment ---
+
+class InventoryItemListResponse(BaseModel):
+    count: int
+    items: list[InventoryItem]
+
+
+class GoodsReceiptLineInput(BaseModel):
+    sku: str | None = None
+    description: str
+    quantity: float
+
+
+class GoodsReceiptCreateRequest(BaseModel):
+    received_by: str
+    lines: list[GoodsReceiptLineInput]
+    status: str = "received"
+    notes: str = ""
+
+
+class GoodsReceiptListResponse(BaseModel):
+    count: int
+    items: list[GoodsReceipt]
+
+
+class InvoiceLineInput(BaseModel):
+    description: str
+    quantity: float
+    unit_price: float
+
+
+class InvoiceCreateRequest(BaseModel):
+    invoice_number: str
+    amount: float
+    due_date: str
+    lines: list[InvoiceLineInput] = []
+    invoice_date: str | None = None
+    currency: str = "INR"
+
+
+class InvoicePaymentRequest(BaseModel):
+    amount: float
+
+
+class InvoiceListResponse(BaseModel):
+    count: int
+    items: list[Invoice]

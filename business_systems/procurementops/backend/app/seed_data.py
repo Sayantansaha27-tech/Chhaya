@@ -6,11 +6,21 @@ from business_systems.procurementops.backend.app.models import (
     Approval,
     Budget,
     EvidenceDocument,
+    InventoryItem,
     ProcurementPolicy,
     PurchaseOrder,
     PurchaseRequest,
     PurchaseRequisition,
     Vendor,
+)
+
+
+INVENTORY_ITEMS: tuple[InventoryItem, ...] = (
+    InventoryItem(sku="ITEM-RICE", name="Rice (25kg bag)", category="Operations", unit="bag", unit_cost=1450, current_stock=0),
+    InventoryItem(sku="ITEM-MON", name='24" Monitor', category="IT Hardware", unit="unit", unit_cost=12000, current_stock=8),
+    InventoryItem(sku="ITEM-KBD", name="Keyboard", category="IT Hardware", unit="unit", unit_cost=800, current_stock=25),
+    InventoryItem(sku="ITEM-CHAIR", name="Office Chair", category="Office Supplies", unit="unit", unit_cost=4500, current_stock=12),
+    InventoryItem(sku="ITEM-PAPER", name="A4 Paper (ream)", category="Office Supplies", unit="ream", unit_cost=250, current_stock=40),
 )
 
 

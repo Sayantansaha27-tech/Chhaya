@@ -365,3 +365,59 @@ class AgentActivityEvent(BaseModel):
     summary: str
     details: dict[str, Any]
     created_at: str
+
+
+# --- Phase 32.2: inventory, goods receipt, invoicing, payment (procure-to-pay) ---
+
+GoodsReceiptStatus = Literal["received", "partially_received"]
+InvoiceStatus = Literal["received", "matched", "mismatched", "approved", "rejected"]
+PaymentStatus = Literal["pending", "approved", "paid", "partially_paid", "overdue"]
+
+
+class InventoryItem(BaseModel):
+    sku: str
+    name: str
+    category: str
+    unit: str = "unit"
+    unit_cost: float = Field(default=0.0, ge=0)
+    current_stock: float = Field(default=0.0, ge=0)
+
+
+class GoodsReceiptLine(BaseModel):
+    sku: str | None = None
+    description: str
+    quantity: float = Field(gt=0)
+
+
+class GoodsReceipt(BaseModel):
+    receipt_id: str
+    purchase_order_id: str
+    vendor_id: str
+    received_by: str
+    received_at: str
+    status: GoodsReceiptStatus = "received"
+    lines: list[GoodsReceiptLine] = Field(default_factory=list)
+    notes: str = ""
+
+
+class InvoiceLine(BaseModel):
+    description: str
+    quantity: float = Field(gt=0)
+    unit_price: float = Field(ge=0)
+
+
+class Invoice(BaseModel):
+    invoice_id: str
+    invoice_number: str
+    purchase_order_id: str
+    vendor_id: str
+    invoice_date: str
+    due_date: str
+    amount: float = Field(ge=0)
+    currency: str = "INR"
+    status: InvoiceStatus = "received"
+    payment_status: PaymentStatus = "pending"
+    match_result: dict[str, Any] = Field(default_factory=dict)
+    lines: list[InvoiceLine] = Field(default_factory=list)
+    paid_amount: float = Field(default=0.0, ge=0)
+    created_at: str = ""

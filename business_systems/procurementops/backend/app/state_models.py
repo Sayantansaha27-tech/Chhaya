@@ -15,6 +15,9 @@ from business_systems.procurementops.backend.app.models import (
     Budget,
     BudgetReservation,
     EvidenceDocument,
+    GoodsReceipt,
+    InventoryItem,
+    Invoice,
     ProcurementReadinessAssessment,
     ProcurementRemediationPlan,
     ProcurementPolicy,
@@ -47,4 +50,7 @@ class ProcurementOpsPersistedState(BaseModel):
     readiness_assessments: list[ProcurementReadinessAssessment] = Field(default_factory=list)
     remediation_plans: list[ProcurementRemediationPlan] = Field(default_factory=list)
     agent_activity_events: list[AgentActivityEvent] = Field(default_factory=list)
+    inventory_items: list[InventoryItem] = Field(default_factory=list)
+    goods_receipts: list[GoodsReceipt] = Field(default_factory=list)
+    invoices: list[Invoice] = Field(default_factory=list)
     metadata: dict[str, Any] = Field(default_factory=dict)

@@ -82,9 +82,9 @@
     "investigation_mode": "deterministic_fallback",
     "model": "deterministic_fallback",
     "prompt_version": "0.1.0",
-    "created_at": "2026-06-03T15:56:19.467310Z",
+    "created_at": "2026-06-03T16:15:33.259241Z",
     "fallback_used": true,
     "warnings": []
   },
-  "created_at": "2026-06-03T15:56:19.467310Z"
+  "created_at": "2026-06-03T16:15:33.259241Z"
 }
