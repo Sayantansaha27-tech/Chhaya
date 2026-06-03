@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
 from business_systems.procurementops.backend.app.agent import ProcurementAgent
 from business_systems.procurementops.backend.app.auth_roles import (
     ADMIN,
+    APPROVER_ROLES,
     BUDGET_OWNER,
     PROCUREMENT_OFFICER,
     REQUESTER,
     RISK_APPROVER,
+    enforce_approval_type_role,
     require_role,
 )
 from business_systems.procurementops.backend.app.blackbox_governance import ProcurementBlackBoxGovernance
@@ -450,16 +452,22 @@ def request_approval(request: ApprovalRequestCreateRequest) -> Approval:
         _bad_request_from_value_error(exc)
 
 
-@router.post("/approvals/{approval_id}/approve", response_model=ApprovalDecisionResponse, dependencies=[Depends(require_role(BUDGET_OWNER, PROCUREMENT_OFFICER))])
-def approve_approval(approval_id: str, request: ApprovalApproveRequest) -> ApprovalDecisionResponse:
+@router.post("/approvals/{approval_id}/approve", response_model=ApprovalDecisionResponse, dependencies=[Depends(require_role(*APPROVER_ROLES))])
+def approve_approval(approval_id: str, request: ApprovalApproveRequest, http_request: Request) -> ApprovalDecisionResponse:
+    repository = get_repository()
+    approval = repository.get_approval(approval_id)
+    if approval is None:
+        raise HTTPException(status_code=404, detail=f"Approval {approval_id} not found.")
+    # Per-type segregation of duties: only the matching specialist role may grant it.
+    enforce_approval_type_role(http_request, approval.approval_type)
     try:
-        result = get_repository().approve_approval(approval_id, request.approved_by, request.reason)
+        result = repository.approve_approval(approval_id, request.approved_by, request.reason)
     except ValueError as exc:
         _bad_request_from_value_error(exc)
     return ApprovalDecisionResponse(**result.model_dump())
 
 
-@router.post("/approvals/{approval_id}/reject", response_model=ApprovalDecisionResponse, dependencies=[Depends(require_role(BUDGET_OWNER, PROCUREMENT_OFFICER))])
+@router.post("/approvals/{approval_id}/reject", response_model=ApprovalDecisionResponse, dependencies=[Depends(require_role(*APPROVER_ROLES))])
 def reject_approval(approval_id: str, request: ApprovalRejectRequest) -> ApprovalDecisionResponse:
     try:
         result = get_repository().reject_approval(approval_id, request.rejected_by, request.reason)

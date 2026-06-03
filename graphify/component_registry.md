@@ -1577,9 +1577,9 @@ Planned future UI work should extend the command center rather than resurrect th
 
 ### ProcurementOpsRoleAuthorization
 
-- Status: Implemented 2026-06-02 (DEC-111)
+- Status: Implemented 2026-06-02 (DEC-111); per-type refinement 2026-06-03 (DEC-112)
 - File: `business_systems/procurementops/backend/app/auth_roles.py`
-- Purpose: Defines ProcurementOps roles (requester, budget_owner, procurement_officer, risk_approver, admin) and a `require_role` FastAPI dependency enforcing segregation of duties on SoD-critical routes (vendor approve/block/review, approvals approve/reject, budget reserve, PO submit/approve + governed variants, PO create-attempts, admin state ops, registration). No-op when the auth gate is disabled.
+- Purpose: Defines ProcurementOps roles (requester, budget_owner, procurement_officer, risk_approver, admin) and a `require_role` FastAPI dependency enforcing segregation of duties on SoD-critical routes (vendor approve/block/review, approvals approve/reject, budget reserve, PO submit/approve + governed variants, PO create-attempts, admin state ops, registration). Also `enforce_approval_type_role` + `APPROVAL_TYPE_ROLE` for per-approval-type segregation (each `ApprovalType` grantable only by its specialist role). No-op when the auth gate is disabled.
 
 ### LiveScenarioSuite
 

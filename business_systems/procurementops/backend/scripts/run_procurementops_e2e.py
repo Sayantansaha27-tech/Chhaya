@@ -122,15 +122,19 @@ def run_procurementops_e2e(
         ("procurementops_registration", "ProcurementOps registration", lambda: _check_registration(e2e_client)),
     ]
     if not fast_hackathon:
-        critical_steps.extend(
-            [
-                ("persistence_storage_status", "Persistence storage status", lambda: _check_persistence_storage_status(e2e_client)),
-                (
-                    "persistence_remediation_reload",
-                    "Persistence remediation reload",
-                    lambda: _check_persistence_remediation_reload(e2e_client),
-                ),
-            ]
+        critical_steps.append(
+            ("persistence_storage_status", "Persistence storage status", lambda: _check_persistence_storage_status(e2e_client))
+        )
+    # The remediation-reload step creates the readiness/remediation/timeline records that
+    # MongoDB persistence verification asserts. Run it whenever persistence is verified —
+    # otherwise a clean `--fast-hackathon` run has no such records and the check fails.
+    if not fast_hackathon or verify_mongodb:
+        critical_steps.append(
+            (
+                "persistence_remediation_reload",
+                "Persistence remediation reload",
+                lambda: _check_persistence_remediation_reload(e2e_client),
+            )
         )
 
     for stage, label, function in critical_steps:

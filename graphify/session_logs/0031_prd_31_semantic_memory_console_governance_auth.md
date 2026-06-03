@@ -65,6 +65,12 @@ The dev team flagged process drift: PRD 30.1 (fast path + Mongo/index/status opt
 - RBAC / segregation of duties (DEC-111, resolves Q34): role-mapped API keys + `require_role` on SoD-critical routes (requester/budget_owner/procurement_officer/risk_approver/admin). 6 RBAC tests + live.
 - Live scenario suite: `scripts/run_scenario_suite.py` (`make scenario-suite`) — 18 checks over the audited surfaces, 18/18 green.
 
+## Hardening Close-Out (2026-06-03)
+
+- Q32 fixed: the `--fast-hackathon` E2E now runs the `persistence_remediation_reload` step whenever `--verify-mongodb` is set, so a clean fast run self-creates the readiness/remediation/timeline records and passes persistence verification (verified from a cleared Mongo state, 18/18).
+- RBAC refined (DEC-112): per-approval-type segregation — each `ApprovalType` may be granted only by its specialist role (`enforce_approval_type_role`); 7 RBAC tests. Same-identity-approval prevention deferred (needs per-user identities, not role keys).
+- Validation: backend 211, ProcurementOps 120, boundary, live scenario suite 18/18, full + fast Mongo E2E green.
+
 ## Next Session
 
-Close out PRD 30.1 optimization scope (Open Questions Q32, incl. the fast-E2E persistence check that needs full-path data). RBAC refinements (per-approval-type roles, same-identity-approval prevention). Lower priority: rate limiting, gating sensitive reads, Cloud Run deployment + demo video.
+Local testing pass (user), then deployment planning. Lower priority: rate limiting, gating sensitive reads, same-identity-approval (needs per-user identities), Cloud Run deployment + demo video.

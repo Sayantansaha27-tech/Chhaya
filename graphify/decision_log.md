@@ -776,3 +776,10 @@
 - Decision: Resolve the Q34 residual. `shared/auth.py` maps API keys to roles (single `CHHAYA_API_KEY` = all-roles superkey; additional role-scoped keys via `CHHAYA_API_KEYS`); the middleware accepts any valid key (authentication), and `business_systems/procurementops/.../auth_roles.py` `require_role` enforces per-route roles (authorization). ProcurementOps roles: requester, budget_owner, procurement_officer, risk_approver, admin. SoD-critical routes (control grants, PO commits, initiation, admin) require the appropriate role, so a single identity can no longer both attempt a PO and satisfy its controls.
 - Reason: Governance decides whether an action is safe; authorization decides who may act. Enforced only when a key is configured (tests stay open); the superkey keeps the console/E2E working.
 - Status: Locked.
+
+## DEC-112 - Per-Approval-Type Segregation; Same-Identity Approval Deferred
+
+- Date: 2026-06-03
+- Decision: Refine RBAC so each approval type may be granted only by its specialist role (`enforce_approval_type_role`, mapping `ApprovalType` -> role: budget_owner_approval->budget_owner, procurement_approval/manager_approval->procurement_officer, finance_approval->budget_owner, vendor_risk_approval->risk_approver). Defer same-identity-approval prevention (the requester cannot approve their own request): it requires per-user identities, but the current auth model maps shared keys to roles (not individuals) and `approved_by` is caller-provided/spoofable — a soft check would be security theater.
+- Reason: Per-type SoD is cleanly enforceable with the existing `ApprovalType` enum and adds real depth (a budget owner cannot grant a vendor-risk approval). True same-identity SoD needs a per-user identity layer (future work).
+- Status: Locked (same-identity remains future work; see Open Questions Q34).

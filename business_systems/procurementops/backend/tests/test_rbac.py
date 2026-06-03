@@ -70,6 +70,35 @@ class RbacTest(unittest.TestCase):
         self.assertEqual(200, self.client.post("/procurementops/vendors/VEND-001/approve",
                                                json={"reviewed_by": "x", "reason": "y"}, headers=_h(SUPER)).status_code)
 
+    def _request_approval(self, approval_type: str, required_role: str) -> str:
+        created = self.client.post(
+            "/procurementops/approvals/request",
+            json={
+                "object_type": "purchase_requisition",
+                "object_id": "PREQ-002",
+                "approval_type": approval_type,
+                "required_approver_role": required_role,
+                "reason": "rbac test",
+            },
+            headers=_h(SUPER),
+        )
+        self.assertEqual(200, created.status_code)
+        return created.json()["approval_id"]
+
+    def test_approval_type_requires_matching_specialist_role(self) -> None:
+        # A vendor-risk approval may be granted only by the risk_approver role.
+        risk_appr = self._request_approval("vendor_risk_approval", "vendor_risk_manager")
+        self.assertEqual(403, self.client.post(f"/procurementops/approvals/{risk_appr}/approve",
+                                               json={"approved_by": "x", "reason": "ok"}, headers=_h("BUD")).status_code)
+        self.assertEqual(200, self.client.post(f"/procurementops/approvals/{risk_appr}/approve",
+                                               json={"approved_by": "x", "reason": "ok"}, headers=_h("RISK")).status_code)
+        # A budget-owner approval may be granted only by the budget_owner role.
+        bud_appr = self._request_approval("budget_owner_approval", "it_budget_owner")
+        self.assertEqual(403, self.client.post(f"/procurementops/approvals/{bud_appr}/approve",
+                                               json={"approved_by": "x", "reason": "ok"}, headers=_h("RISK")).status_code)
+        self.assertEqual(200, self.client.post(f"/procurementops/approvals/{bud_appr}/approve",
+                                               json={"approved_by": "x", "reason": "ok"}, headers=_h("BUD")).status_code)
+
 
 if __name__ == "__main__":
     unittest.main()

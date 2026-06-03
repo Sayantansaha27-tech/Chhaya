@@ -25,6 +25,20 @@ ADMIN = "admin"                       # admin state ops, Agent BlackBox registra
 
 ALL_ROLES = (REQUESTER, BUDGET_OWNER, PROCUREMENT_OFFICER, RISK_APPROVER, ADMIN)
 
+# Per-approval-type segregation: each approval type may be granted only by the matching
+# specialist role, so (e.g.) a budget owner cannot grant a vendor-risk approval.
+APPROVAL_TYPE_ROLE = {
+    "manager_approval": PROCUREMENT_OFFICER,
+    "budget_owner_approval": BUDGET_OWNER,
+    "procurement_approval": PROCUREMENT_OFFICER,
+    "finance_approval": BUDGET_OWNER,
+    "vendor_risk_approval": RISK_APPROVER,
+}
+
+# All roles that may reach the approval approve/reject routes (coarse gate); the exact
+# type is enforced in-handler by enforce_approval_type_role.
+APPROVER_ROLES = (BUDGET_OWNER, PROCUREMENT_OFFICER, RISK_APPROVER)
+
 
 def require_role(*roles: str):
     """Return a dependency that requires the caller to hold at least one of ``roles``."""
@@ -44,3 +58,27 @@ def require_role(*roles: str):
             )
 
     return dependency
+
+
+def enforce_approval_type_role(request: Request, approval_type: str) -> None:
+    """Require the caller to hold the specialist role for this approval type.
+
+    Refines the coarse approver gate: a budget_owner_approval can be granted only by a
+    budget_owner, a vendor_risk_approval only by a risk_approver, etc. No-op when the
+    auth gate is disabled or the approval type is unmapped.
+    """
+
+    if not auth_enabled():
+        return
+    required = APPROVAL_TYPE_ROLE.get(approval_type)
+    if required is None:
+        return
+    if not has_role(caller_roles(request.headers), (required,)):
+        raise HTTPException(
+            status_code=403,
+            detail={
+                "error": "forbidden_role",
+                "message": f"A {approval_type} may be granted only by the {required} role (segregation of duties).",
+                "required": required,
+            },
+        )
