@@ -1644,3 +1644,31 @@ All repository methods live in `business_systems/procurementops/backend/app/repo
 - Status: Implemented for Phase 32 (32.5; DEC-116)
 - File: `frontend/components/procurementops/OperationsConsole.tsx`
 - Purpose: Extends the declarative `ENTITIES` config with inventory, goods receipts, invoices (match / approve-payment / pay), RFQ-quotes (compare / add-quote / award + new-RFQ), and purchase history; adds PO row-actions (receive goods → builds nested receipt lines via `buildBody`; create invoice); and a default `kind: "dashboard"` tab (`DashboardView`) rendering KPI tiles + a notifications/alerts panel from `GET /dashboard` + `/notifications`. The generic action runner gained `method` (GET row-actions, e.g. compare) and `buildBody` (custom payloads). Uses `opsGet`/`opsList`/`opsAction`.
+
+## Phase 33 ProcurementOps MCP Connectivity Components
+
+All under `business_systems/procurementops/mcp/`. The package imports only `shared/*`, `httpx`, and `mcp` (boundary: never the backend app or Agent BlackBox).
+
+### ProcurementOpsMcpServer
+
+- Status: Implemented for Phase 33 (33.1; DEC-117)
+- File: `business_systems/procurementops/mcp/server.py`
+- Purpose: FastMCP server (`build_server()`) registering ~51 curated tools spanning the full procurement lifecycle — discovery (dashboard/notifications/vendors/PRs/requisitions/POs/budgets/inventory/receipts/invoices/RFQs/history/case-story), PR lifecycle, the governed PO loop (attempt/submit/approve via the audited `/blackbox` routes + assess/remediate/orchestrate), approvals & budget reservation, vendors, procure-to-pay (receive/invoice/match/pay), and sourcing (RFQ/quote/compare/award). Each tool is a thin proxy to a real ProcurementOps route. `main()` runs stdio (default) / streamable-http (`--http`, :8020) / sse (`--sse`). Monkeypatchable client singleton (`get_client`/`set_client`) for tests.
+
+### ProcurementOpsClient (MCP)
+
+- Status: Implemented for Phase 33 (33.1; DEC-117)
+- File: `business_systems/procurementops/mcp/client.py`
+- Purpose: httpx-only proxy to the ProcurementOps public API. Forwards the resolved `X-API-Key` so auth/RBAC/governance apply; targets `/procurementops{path}`. HTTP 4xx → structured `{ok:false,status,error}` (agent-actionable block); connection failure → `ProcurementOpsUnavailable`. Config in `mcp/config.py` (`PROCUREMENTOPS_MCP_TARGET_URL`, transport host/port, `resolve_mcp_api_key()` = `CHHAYA_MCP_API_KEY` → `CHHAYA_API_KEY`).
+
+### ProcurementOpsAdkConnector
+
+- Status: Implemented for Phase 33 (33.3)
+- File: `business_systems/procurementops/mcp/adk_connector.py`
+- Purpose: `build_procurementops_toolset()` returns an ADK `MCPToolset` pointed at the streamable-http MCP server with the agent's `X-API-Key` on the transport (auth/RBAC apply to every agent tool call). ADK imported lazily; `build_connection_params()` factored out for testing. Ready to attach to the Phase 34 Gemini agent.
+
+### McpHandshake (connectivity proof)
+
+- Status: Implemented for Phase 33 (33.2)
+- File: `scripts/mcp_handshake.py` (Makefile `mcp-handshake`)
+- Purpose: Spawns the MCP server over stdio, performs a real MCP handshake, lists tools, and exercises a read (`get_dashboard`) + the governed PO attempt against the running backend — proving `MCP client → MCP server → authenticated ProcurementOps API → Agent BlackBox governance → live state`. Verified live (51 tools; PREQ-001 governed attempt, PROC-GOV-0001).

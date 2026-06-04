@@ -503,3 +503,17 @@ Canonical sourcing operations. `compare_quotations` returns `recommended_quotati
 ### match_invoice (3-way match)
 
 Canonical invoice-validation operation: PO reference + amount tolerance + matching goods receipt. Locked as the approval gate for payment (DEC-114).
+
+## Phase 33 MCP Connectivity Entities
+
+### procurementops (MCP server name)
+
+Canonical MCP server name reported in the handshake (`FastMCP("procurementops")`, `business_systems/procurementops/mcp/server.py`). The streamable-http endpoint is `http://<host>:8020/mcp` by default. Do not rename casually — agent/ADK configs reference it.
+
+### CHHAYA_MCP_API_KEY
+
+Canonical environment variable for the API key the MCP tools present to ProcurementOps. Resolved first by `resolve_mcp_api_key()`, falling back to `CHHAYA_API_KEY`. Lets the agent operate under a role-scoped key (SoD still applies).
+
+### MCP tool names
+
+The ~51 MCP tool names (e.g. `attempt_create_purchase_order`, `orchestrate_remediation`, `match_invoice`, `compare_quotations`, `receive_goods`, `pay_invoice`) are a stable contract consumed by the Phase 34 agent — each maps to a specific ProcurementOps route (DEC-117). Renaming a tool is a breaking change for the agent.

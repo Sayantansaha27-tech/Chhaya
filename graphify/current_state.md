@@ -3,7 +3,8 @@
 ## Phase Status
 
 - Current Product: Agent BlackBox (with ProcurementOps as the governed business system)
-- Current Phase: Phase 32 - ProcurementOps Procure-To-Pay Completeness + Operations Console (completed 2026-06-03)
+- Current Phase: Phase 33 - ProcurementOps MCP Server + Connectivity (completed 2026-06-04)
+- Phase 33 Status: Completed 2026-06-04. ProcurementOps now exposes its governed operations as Model Context Protocol (MCP) tools (`business_systems/procurementops/mcp/`), the connectivity foundation for the Gemini + Google ADK procurement agent (Phase 34) and onboarding (Phase 35). The FastMCP server registers ~51 curated tools spanning the full lifecycle (discovery, PR lifecycle, governed PO loop incl. assess/remediate/orchestrate, approvals/budget, vendors, procure-to-pay, sourcing). Each tool is a thin HTTP proxy to a real ProcurementOps route, so authentication, RBAC, and Agent BlackBox governance all apply server-side — no privileged path (DEC-117); a 4xx (governance block / validation) returns a structured `{ok:false,...}` the agent can remediate from, not an exception. Transports: stdio / streamable-http (:8020) / sse. ADK `MCPToolset` connector ready (`adk_connector.py`, X-API-Key on the transport). Boundary preserved (mcp/ imports only `shared/*` + httpx + mcp). MCP suite 12 tests; verified live end-to-end via `scripts/mcp_handshake.py` (MCP client → server → authenticated API → ABB governance → live state; 51 tools; PREQ-001 attempt evaluated, PROC-GOV-0001). Commits 935ff35, 7cd3d24.
 - Phase 32 Status: Completed 2026-06-03. ProcurementOps is now a genuinely usable, end-to-end procurement system (DEC-113, priority #1 before MCP/onboarding) — procurement-only, no event-driven scenarios, no hardcoded workflows. Delivered: vendor enrichment + PR send-back + `FINANCE` role (32.1, bf80865); procure-to-pay spine — goods receipt → inventory stock, invoice 3-way match, Finance-gated payment (32.2, eafa2dd, DEC-114); RFQ/quotation weighted comparison + award (32.3, 282de04, DEC-115); dashboard + derived notifications/alerts + purchase-history search + base64 document upload (32.4, 6107528); Operations Console UI covering inventory/receipts/invoices/RFQ-quotes/history + a dashboard/notifications view (32.5, 418563b, DEC-116). New models (InventoryItem, GoodsReceipt, Invoice, RFQ, Quotation) wired across all three persistence backends + `proc_*` Mongo collections/indexes. ProcurementOps suite 133 tests, backend 211, boundary green; frontend 18 tests + tsc + next build green; verified live on MongoDB Atlas (rice stock 0→10, invoice matched + paid, RFQ recommendation, dashboard/notifications).
 - Phase 31 Status: Implemented and stabilized on 2026-06-02 — baseline committed (157ca7d), Graphify reconciled, and live validations passed (full Mongo E2E 33/33, fast E2E + verify flags 17/17, live Gemini generated + persisted)
 - Phase 30.1 Status: Partially implemented (fast hackathon path + Mongo/index/status optimization; recorded retroactively in Graphify on 2026-06-02; remaining scope tracked in Open Questions Q32)
@@ -31,8 +32,8 @@
 - MongoDB MCP Status: Foundation implemented. MongoDB memory documents are queryable for future MCP/Gemini inspection, but no Gemini reasoning has been added.
 - Deployment Status: Not started.
 - Auth Status: Not started.
-- Graphify Status: Updated for Phase 32 (2026-06-03).
-- Next Phase: Phase 33 - ProcurementOps MCP Server + Connectivity (governed procurement operations exposed as MCP tools; foundation for the Gemini + Google ADK procurement agent and onboarding).
+- Graphify Status: Updated for Phase 33 (2026-06-04).
+- Next Phase: Phase 34 - Gemini + Google ADK procurement agent operating ProcurementOps through the MCP tools (governed; no hardcoded workflows), then Phase 35 onboarding.
 
 ## Phase 17 Developer Experience
 

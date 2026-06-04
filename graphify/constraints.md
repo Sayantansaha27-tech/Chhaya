@@ -202,3 +202,13 @@ Every new procurement entity (InventoryItem, GoodsReceipt, Invoice, RFQ, Quotati
 Procure-to-pay controls are non-negotiable: goods receipt → inventory increment; invoice approval gated by a 3-way match (PO + amount tolerance + goods receipt); payment authority is Finance-only (segregation of duties, DEC-114). Quotation comparison is weighted (not cheapest-wins, DEC-115).
 
 The operator UI stays a single declarative surface (`OperationsConsole.tsx` `ENTITIES`); new features are added as config, not forked pages (DEC-116).
+
+## Phase 33 MCP Connectivity Constraint (DEC-117)
+
+The ProcurementOps MCP server is a thin proxy: every MCP tool must call an existing ProcurementOps HTTP route, never a repository/database/Agent BlackBox directly. This guarantees the agent cannot bypass authentication, RBAC / segregation of duties, or Agent BlackBox governance — there is no privileged path. Spend-commit tools use the audited `/blackbox/...` PO lifecycle routes so every commit is governed and recorded.
+
+The agent presents a real identity: its `X-API-Key` (resolved from `CHHAYA_MCP_API_KEY`, else the `CHHAYA_API_KEY` superkey) is forwarded on every call; a role-scoped key keeps SoD intact for the agent too.
+
+A governance block or validation error (HTTP 4xx) is returned to the agent as structured data, not raised, so the agent can remediate and retry — but the block itself is never softened or bypassed in the MCP layer.
+
+Boundary: `business_systems/procurementops/mcp/` imports only `shared/*`, `httpx`, and `mcp` (and ADK lazily in `adk_connector.py`); it must not import the ProcurementOps backend app or Agent BlackBox. `make boundary-check` enforces the one-way boundary.

@@ -262,6 +262,17 @@
   - 32.5 Operations Console UI: inventory, goods receipts, invoices, RFQ/quotes, purchase history tabs + a dashboard/notifications view; GET-action + custom-body support in the declarative runner (418563b; DEC-116).
 - Deliverables: new models (InventoryItem, GoodsReceipt, Invoice, RFQ, Quotation) wired across all three persistence backends + MongoDB collections/indexes; ProcurementOps suite 133 tests, backend 211, boundary green; frontend 18 tests, tsc + build green; verified live on Atlas.
 
+### Phase 33 - ProcurementOps MCP Server + Connectivity
+
+- Status: Completed
+- Started: 2026-06-04
+- Completed: 2026-06-04
+- Goal: Expose the governed ProcurementOps operations as Model Context Protocol (MCP) tools so the future Gemini + Google ADK agent can operate the procurement system through governed tools — not scripted/event-driven flows (DEC-113). Connectivity foundation for the agent (Phase 34) and onboarding (Phase 35).
+- Sub-phases:
+  - 33.1 MCP server core: `business_systems/procurementops/mcp/` (`config`, `client`, `server`) — FastMCP server with ~51 curated tools, each a thin HTTP proxy to a real ProcurementOps route so auth + RBAC + Agent BlackBox governance all apply; HTTP 4xx → structured payload the agent can remediate from (DEC-117). 10 unit tests (935ff35).
+  - 33.2/33.3 ADK connector (`adk_connector.py`, lazy ADK `MCPToolset`), live stdio handshake proof (`scripts/mcp_handshake.py`), Makefile targets (`procurementops-mcp[-http]`, `mcp-handshake`), docs, `mcp`/`google-adk` pinned; +2 connector tests (7cd3d24).
+- Deliverables: MCP suite 12 tests; boundary green (mcp/ imports only `shared/*` + httpx + mcp); verified live — MCP client → server → authenticated API → Agent BlackBox governance → live state (51 tools, governed PO attempt evaluated, PROC-GOV-0001).
+
 ### Later Phase - Deployment + Audit Packaging
 
 - Status: Not started
@@ -269,8 +280,8 @@
 
 ## Active Phase
 
-Phase 32 - ProcurementOps Procure-To-Pay Completeness + Operations Console (completed 2026-06-03)
+Phase 33 - ProcurementOps MCP Server + Connectivity (completed 2026-06-04)
 
 ## Next Phase
 
-Phase 33 - ProcurementOps MCP Server + Connectivity (expose governed procurement operations as MCP tools; foundation for the Gemini + Google ADK procurement agent and onboarding). Cloud Run deployment + demo video remain the final hackathon-submission steps.
+Phase 34 - Gemini + Google ADK procurement agent (operate ProcurementOps through the MCP tools, governed; no hardcoded workflows), then Phase 35 onboarding. Cloud Run deployment + demo video remain the final hackathon-submission steps.

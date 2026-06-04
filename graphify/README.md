@@ -7,9 +7,9 @@ It is not production app memory, not MongoDB memory, not a user-facing feature, 
 ## Current Phase
 
 - Product: Agent BlackBox (with ProcurementOps as the governed business system)
-- Phase: Phase 32 - ProcurementOps Procure-To-Pay Completeness + Operations Console (completed 2026-06-03)
-- App code status: ProcurementOps is a genuinely usable end-to-end procurement system — procure-to-pay spine (goods receipt → inventory, invoice 3-way match, Finance-gated payment), weighted RFQ/quotation comparison, dashboard + alerts + purchase history + document upload, all surfaced in a single declarative Operations Console. New models persisted across all three backends + `proc_*` MongoDB collections. See `current_state.md` / `phase_registry.md` for authoritative status.
-- Next phase: Phase 33 - ProcurementOps MCP Server + Connectivity (governed operations as MCP tools; foundation for the Gemini + Google ADK agent and onboarding)
+- Phase: Phase 33 - ProcurementOps MCP Server + Connectivity (completed 2026-06-04)
+- App code status: ProcurementOps is a genuinely usable end-to-end procurement system (procure-to-pay spine, weighted RFQ comparison, dashboard, Operations Console) and now exposes its governed operations as ~51 MCP tools (`business_systems/procurementops/mcp/`) — thin proxies to the existing routes, so auth + RBAC + Agent BlackBox governance apply (no privileged path). ADK `MCPToolset` connector ready for the Phase 34 agent. See `current_state.md` / `phase_registry.md` for authoritative status.
+- Next phase: Phase 34 - Gemini + Google ADK procurement agent operating ProcurementOps through the MCP tools (governed; no hardcoded workflows), then Phase 35 onboarding
 
 ## Product Boundary
 

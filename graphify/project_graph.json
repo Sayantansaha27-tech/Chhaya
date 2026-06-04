@@ -1,9 +1,9 @@
 {
-  "version": 32,
-  "updated_at": "2026-06-03",
+  "version": 33,
+  "updated_at": "2026-06-04",
   "project": "Agent BlackBox",
-  "phase": "Phase 32 - ProcurementOps Procure-To-Pay Completeness + Operations Console",
-  "description": "Graph updated for Phase 32: ProcurementOps is now a genuinely usable end-to-end procurement system (DEC-113) — procure-to-pay spine (goods receipt -> inventory, invoice 3-way match, Finance-gated payment; DEC-114), weighted RFQ/quotation comparison + award (DEC-115), dashboard + derived alerts + purchase history + document upload, and a single declarative Operations Console covering every entity (DEC-116). New models persisted across all three backends + proc_* MongoDB collections. No event-driven scenarios, no hardcoded workflows; MCP is Phase 33.",
+  "phase": "Phase 33 - ProcurementOps MCP Server + Connectivity",
+  "description": "Graph updated for Phase 33: ProcurementOps exposes its governed operations as ~51 Model Context Protocol tools (business_systems/procurementops/mcp/). Each tool is a thin HTTP proxy to an existing ProcurementOps route, so authentication, RBAC, and Agent BlackBox governance apply with no privileged path (DEC-117); HTTP 4xx returns a structured, agent-actionable block. Transports stdio/streamable-http/sse; an ADK MCPToolset connector is ready for the Phase 34 Gemini agent. Boundary preserved (mcp/ imports only shared/* + httpx + mcp). Verified live end-to-end via scripts/mcp_handshake.py.",
   "nodes": [
     {
       "id": "product_agent_blackbox",
@@ -3622,6 +3622,46 @@
       "id": "api_procurementops_notifications",
       "type": "api",
       "name": "GET /procurementops/notifications"
+    },
+    {
+      "id": "phase_33_procurementops_mcp_server_connectivity",
+      "type": "phase",
+      "name": "Phase 33 - ProcurementOps MCP Server + Connectivity"
+    },
+    {
+      "id": "component_procurementops_mcp_server",
+      "type": "component",
+      "name": "ProcurementOpsMcpServer"
+    },
+    {
+      "id": "component_procurementops_mcp_client",
+      "type": "component",
+      "name": "ProcurementOpsClient (MCP)"
+    },
+    {
+      "id": "component_procurementops_adk_connector",
+      "type": "component",
+      "name": "ProcurementOpsAdkConnector"
+    },
+    {
+      "id": "component_mcp_handshake",
+      "type": "component",
+      "name": "McpHandshake (connectivity proof)"
+    },
+    {
+      "id": "entity_mcp_server_name",
+      "type": "entity",
+      "name": "procurementops (MCP server name)"
+    },
+    {
+      "id": "entity_chhaya_mcp_api_key",
+      "type": "entity",
+      "name": "CHHAYA_MCP_API_KEY"
+    },
+    {
+      "id": "decision_dec_117",
+      "type": "decision",
+      "name": "DEC-117 MCP server is a thin governed proxy"
     }
   ],
   "edges": [
@@ -7799,6 +7839,81 @@
       "from": "component_operations_console_p2p",
       "to": "api_procurementops_rfq_compare",
       "relationship": "consumes"
+    },
+    {
+      "from": "phase_33_procurementops_mcp_server_connectivity",
+      "to": "component_procurementops_mcp_server",
+      "relationship": "introduces"
+    },
+    {
+      "from": "phase_33_procurementops_mcp_server_connectivity",
+      "to": "component_procurementops_mcp_client",
+      "relationship": "introduces"
+    },
+    {
+      "from": "phase_33_procurementops_mcp_server_connectivity",
+      "to": "component_procurementops_adk_connector",
+      "relationship": "introduces"
+    },
+    {
+      "from": "phase_33_procurementops_mcp_server_connectivity",
+      "to": "component_mcp_handshake",
+      "relationship": "introduces"
+    },
+    {
+      "from": "phase_33_procurementops_mcp_server_connectivity",
+      "to": "entity_mcp_server_name",
+      "relationship": "introduces"
+    },
+    {
+      "from": "phase_33_procurementops_mcp_server_connectivity",
+      "to": "entity_chhaya_mcp_api_key",
+      "relationship": "introduces"
+    },
+    {
+      "from": "phase_33_procurementops_mcp_server_connectivity",
+      "to": "decision_dec_117",
+      "relationship": "introduces"
+    },
+    {
+      "from": "component_procurementops_mcp_server",
+      "to": "component_procurementops_mcp_client",
+      "relationship": "uses"
+    },
+    {
+      "from": "component_procurementops_mcp_client",
+      "to": "entity_chhaya_mcp_api_key",
+      "relationship": "authenticates_with"
+    },
+    {
+      "from": "component_procurementops_adk_connector",
+      "to": "component_procurementops_mcp_server",
+      "relationship": "connects_to"
+    },
+    {
+      "from": "component_mcp_handshake",
+      "to": "component_procurementops_mcp_server",
+      "relationship": "verifies"
+    },
+    {
+      "from": "component_procurementops_mcp_server",
+      "to": "api_procurementops_dashboard",
+      "relationship": "proxies"
+    },
+    {
+      "from": "component_procurementops_mcp_server",
+      "to": "api_procurementops_invoice_match",
+      "relationship": "proxies"
+    },
+    {
+      "from": "component_procurementops_mcp_server",
+      "to": "api_procurementops_rfq_compare",
+      "relationship": "proxies"
+    },
+    {
+      "from": "decision_dec_117",
+      "to": "component_procurementops_mcp_server",
+      "relationship": "governs"
     }
   ]
 }

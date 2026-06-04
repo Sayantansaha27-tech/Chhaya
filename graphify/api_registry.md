@@ -912,6 +912,16 @@ All under the ProcurementOps service (`:8010`, prefix `/procurementops`). Mutati
 - Status: Implemented for Phase 32 (32.1)
 - Purpose: Send a submitted purchase request back for revision (`submitted`→`needs_review`); `submit` now accepts `draft` OR `needs_review`. Role-gated to approver roles.
 
+## Phase 33 MCP Tool Surface (ProcurementOps)
+
+Not new HTTP routes — a Model Context Protocol surface for agents. The MCP server (`business_systems/procurementops/mcp/server.py`, FastMCP) exposes ~51 tools, each a thin proxy to one of the ProcurementOps routes above, so auth + RBAC + Agent BlackBox governance apply unchanged (DEC-117).
+
+- Transports: stdio (default), streamable-http (`--http`, `http://<host>:8020/mcp`), sse (`--sse`).
+- Auth: the agent's `X-API-Key` is resolved from `CHHAYA_MCP_API_KEY` (else `CHHAYA_API_KEY`) and forwarded on every call.
+- Tool → route mapping examples: `get_dashboard`→`GET /dashboard`; `list_inventory`→`GET /inventory`; `attempt_create_purchase_order`→`POST /blackbox/attempt-create-po/{id}`; `submit_purchase_order`/`approve_purchase_order`→`POST /blackbox/purchase-orders/{id}/submit|approve`; `orchestrate_remediation`→`POST /agent/orchestrate-remediation/{id}`; `receive_goods`→`POST /purchase-orders/{id}/goods-receipt`; `match_invoice`/`pay_invoice`→`POST /invoices/{id}/match|pay`; `compare_quotations`/`award_rfq`→`GET /rfqs/{id}/compare` / `POST /rfqs/{id}/award`.
+- 4xx (governance block / validation) returns a structured `{ok:false,status,error}` payload (agent-actionable), not an exception.
+- ADK: `adk_connector.build_procurementops_toolset()` wraps the streamable-http endpoint as an ADK `MCPToolset` for the Phase 34 agent.
+
 ## Planned Future Routes
 
 ### GET /business-systems
