@@ -2,7 +2,7 @@ PYTHON ?= ./venv/bin/python
 
 ENV_FILE ?= .env
 
-.PHONY: backend-test frontend-test core-smoke integration-smoke boundary-check compileall test-all examples-dry-run backend-run procurementops-test procurementops-run procurementops-e2e semantic-memory seed-demo-memory scenario-suite procurementops-mcp procurementops-mcp-http mcp-handshake
+.PHONY: backend-test frontend-test core-smoke integration-smoke boundary-check compileall test-all examples-dry-run backend-run procurementops-test procurementops-run procurementops-e2e semantic-memory seed-demo-memory scenario-suite procurementops-mcp procurementops-mcp-http mcp-handshake procurement-agent
 
 backend-test:
 	$(PYTHON) -m unittest discover backend/tests
@@ -46,6 +46,13 @@ procurementops-mcp-http:
 # tools, and exercises a read + the governed PO attempt against the running API.
 mcp-handshake:
 	$(PYTHON) -m scripts.mcp_handshake
+
+# Gemini + ADK procurement agent (Phase 34). Operates ProcurementOps through the
+# MCP tools (governed). Needs: backend (procurementops-run), MCP HTTP server
+# (procurementops-mcp-http), GEMINI_API_KEY, and CHHAYA_API_KEY. Pass a task:
+#   make procurement-agent TASK="Check the dashboard and tell me what needs attention."
+procurement-agent:
+	$(PYTHON) -m scripts.run_procurement_agent "$(TASK)"
 
 frontend-test:
 	cd frontend && npm run typecheck && npm test && npm run build
