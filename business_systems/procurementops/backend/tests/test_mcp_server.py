@@ -131,6 +131,21 @@ class ProcurementOpsClientTest(TestCase):
                 ProcurementOpsClient(api_key="").get("/vendors")
 
 
+class AdkConnectorTest(TestCase):
+    def test_connection_params_carry_url_and_key_header(self) -> None:
+        from business_systems.procurementops.mcp.adk_connector import build_connection_params
+
+        params = build_connection_params(url="http://host:8020/mcp", api_key="SECRET")
+        self.assertEqual("http://host:8020/mcp", params.url)
+        self.assertEqual({"X-API-Key": "SECRET"}, params.headers)
+
+    def test_connection_params_omit_header_when_no_key(self) -> None:
+        from business_systems.procurementops.mcp.adk_connector import build_connection_params
+
+        params = build_connection_params(url="http://host:8020/mcp", api_key="")
+        self.assertIsNone(params.headers)
+
+
 if __name__ == "__main__":
     import unittest
 

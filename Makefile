@@ -2,7 +2,7 @@ PYTHON ?= ./venv/bin/python
 
 ENV_FILE ?= .env
 
-.PHONY: backend-test frontend-test core-smoke integration-smoke boundary-check compileall test-all examples-dry-run backend-run procurementops-test procurementops-run procurementops-e2e semantic-memory seed-demo-memory scenario-suite
+.PHONY: backend-test frontend-test core-smoke integration-smoke boundary-check compileall test-all examples-dry-run backend-run procurementops-test procurementops-run procurementops-e2e semantic-memory seed-demo-memory scenario-suite procurementops-mcp procurementops-mcp-http mcp-handshake
 
 backend-test:
 	$(PYTHON) -m unittest discover backend/tests
@@ -31,6 +31,21 @@ scenario-suite:
 
 procurementops-e2e:
 	$(PYTHON) -m business_systems.procurementops.backend.scripts.run_procurementops_e2e
+
+# ProcurementOps MCP server (Phase 33). Proxies the governed ProcurementOps API
+# as MCP tools. stdio is for local agents / Claude Desktop; --http for ADK/remote.
+# Needs the ProcurementOps backend running (procurementops-run) + .env loaded so
+# the tools can authenticate (CHHAYA_API_KEY) and reach :8010.
+procurementops-mcp:
+	$(PYTHON) -m business_systems.procurementops.mcp.server
+
+procurementops-mcp-http:
+	$(PYTHON) -m business_systems.procurementops.mcp.server --http
+
+# Live MCP connectivity proof: spawns the server over stdio, handshakes, lists
+# tools, and exercises a read + the governed PO attempt against the running API.
+mcp-handshake:
+	$(PYTHON) -m scripts.mcp_handshake
 
 frontend-test:
 	cd frontend && npm run typecheck && npm test && npm run build
