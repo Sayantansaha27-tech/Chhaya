@@ -212,3 +212,13 @@ The agent presents a real identity: its `X-API-Key` (resolved from `CHHAYA_MCP_A
 A governance block or validation error (HTTP 4xx) is returned to the agent as structured data, not raised, so the agent can remediate and retry — but the block itself is never softened or bypassed in the MCP layer.
 
 Boundary: `business_systems/procurementops/mcp/` imports only `shared/*`, `httpx`, and `mcp` (and ADK lazily in `adk_connector.py`); it must not import the ProcurementOps backend app or Agent BlackBox. `make boundary-check` enforces the one-way boundary.
+
+## Phase 34 Procurement Agent Constraint (DEC-118)
+
+The procurement agent acts **only** through the ProcurementOps MCP tools — it has no direct database, repository, or HTTP access of its own — so authentication, RBAC / segregation of duties, and Agent BlackBox governance apply to everything it does, and every action is recorded on the existing agent timeline / case-story.
+
+The agent has **no hardcoded workflows and no event-driven scenarios**: its persona + operating procedure (`agent/persona.py`) is its only program; it selects tools per task. A governance block is treated as information to remediate from, never bypassed.
+
+Boundary: `business_systems/procurementops/agent/` imports only the ProcurementOps MCP connector, ADK, google-genai, and `shared/*`; it must not import the ProcurementOps backend app or Agent BlackBox.
+
+Gemini credentials are the project's existing ones — `ensure_gemini_env()` mirrors `GEMINI_API_KEY`→`GOOGLE_API_KEY` for ADK API-key mode, or uses Vertex (`GOOGLE_GENAI_USE_VERTEXAI=TRUE` + `GOOGLE_CLOUD_PROJECT`/`GCP_PROJECT_ID`, the repo's live setup). No parallel Gemini auth story.

@@ -517,3 +517,13 @@ Canonical environment variable for the API key the MCP tools present to Procurem
 ### MCP tool names
 
 The ~51 MCP tool names (e.g. `attempt_create_purchase_order`, `orchestrate_remediation`, `match_invoice`, `compare_quotations`, `receive_goods`, `pay_invoice`) are a stable contract consumed by the Phase 34 agent — each maps to a specific ProcurementOps route (DEC-117). Renaming a tool is a breaking change for the agent.
+
+## Phase 34 Procurement Agent Entities
+
+### procurement_ops_agent (agent name)
+
+Canonical ADK agent name (`AGENT_NAME`, `business_systems/procurementops/agent/config.py`). Distinct from the deterministic backend `ProcurementAgent` (`backend/app/agent.py`) — this is the autonomous Gemini + ADK operator that acts through the MCP tools. App name is `procurementops`.
+
+### PROCUREMENT_AGENT_MODEL
+
+Canonical environment variable to override the agent's Gemini model; falls back to `GEMINI_MODEL`, then `gemini-3.1-pro-preview` (matching the intelligence layer's default). The agent's Gemini auth is the project's existing `GEMINI_API_KEY` / Vertex config (mirrored to `GOOGLE_API_KEY` for ADK by `ensure_gemini_env()`).

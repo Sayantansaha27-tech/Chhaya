@@ -1672,3 +1672,31 @@ All under `business_systems/procurementops/mcp/`. The package imports only `shar
 - Status: Implemented for Phase 33 (33.2)
 - File: `scripts/mcp_handshake.py` (Makefile `mcp-handshake`)
 - Purpose: Spawns the MCP server over stdio, performs a real MCP handshake, lists tools, and exercises a read (`get_dashboard`) + the governed PO attempt against the running backend — proving `MCP client → MCP server → authenticated ProcurementOps API → Agent BlackBox governance → live state`. Verified live (51 tools; PREQ-001 governed attempt, PROC-GOV-0001).
+
+## Phase 34 Procurement Agent Components
+
+All under `business_systems/procurementops/agent/`. The package imports only the ProcurementOps MCP connector, ADK, google-genai, and `shared/*` (boundary: never the backend app or Agent BlackBox).
+
+### ProcurementOpsAgent (Gemini + ADK)
+
+- Status: Implemented for Phase 34 (DEC-118)
+- File: `business_systems/procurementops/agent/agent.py`
+- Purpose: `build_procurement_agent()` returns an ADK `LlmAgent` (name `procurement_ops_agent`) wired with the operator persona and the ProcurementOps MCP toolset (Phase 33). ADK + toolset imported lazily; `tools` injectable for tests. The agent acts only through the governed MCP tools, so auth + RBAC + Agent BlackBox governance apply to everything it does.
+
+### ProcurementAgentPersona
+
+- Status: Implemented for Phase 34 (DEC-118)
+- File: `business_systems/procurementops/agent/persona.py`
+- Purpose: The agent's only "program" — persona + operating procedure (observe before acting; never invent IDs; governance block → inspect / remediate / `orchestrate_remediation` → retry; payments Finance-only; 3-way match before payment; compare-then-award). Not a script; the agent chooses tools per task.
+
+### ProcurementAgentRunner
+
+- Status: Implemented for Phase 34
+- File: `business_systems/procurementops/agent/runner.py`; CLI `scripts/run_procurement_agent.py` (Makefile `procurement-agent`)
+- Purpose: `run_task()` drives an ADK `InMemoryRunner` (session + event stream) and renders an `AgentRunResult` trace (tool calls + final text). Raises `AgentNotConfigured` when Gemini is unconfigured.
+
+### ProcurementAgentConfig
+
+- Status: Implemented for Phase 34
+- File: `business_systems/procurementops/agent/config.py`
+- Purpose: Resolves the agent's Gemini model (`PROCUREMENT_AGENT_MODEL` → `GEMINI_MODEL` → `gemini-3.1-pro-preview`) and `ensure_gemini_env()` mirrors the project's `GEMINI_API_KEY`→`GOOGLE_API_KEY` for ADK API-key mode, or validates Vertex (`GOOGLE_GENAI_USE_VERTEXAI` + project). The repo's live setup is Vertex.

@@ -273,6 +273,15 @@
   - 33.2/33.3 ADK connector (`adk_connector.py`, lazy ADK `MCPToolset`), live stdio handshake proof (`scripts/mcp_handshake.py`), Makefile targets (`procurementops-mcp[-http]`, `mcp-handshake`), docs, `mcp`/`google-adk` pinned; +2 connector tests (7cd3d24).
 - Deliverables: MCP suite 12 tests; boundary green (mcp/ imports only `shared/*` + httpx + mcp); verified live — MCP client → server → authenticated API → Agent BlackBox governance → live state (51 tools, governed PO attempt evaluated, PROC-GOV-0001).
 
+### Phase 34 - Gemini + Google ADK Procurement Operations Agent
+
+- Status: Completed
+- Started: 2026-06-04
+- Completed: 2026-06-04
+- Goal: An autonomous procurement-operations employee (Gemini via Google ADK) that operates ProcurementOps through the governed MCP tools (Phase 33) — observe, plan, act, remediate-on-block, retry — with no hardcoded workflows (DEC-113, DEC-118). Because it acts only through the MCP tools, auth + RBAC + Agent BlackBox governance still apply to everything it does.
+- Implemented: `business_systems/procurementops/agent/` — `config.py` (Gemini model resolution + `ensure_gemini_env()` mirroring `GEMINI_API_KEY`→`GOOGLE_API_KEY` / Vertex validation), `persona.py` (operator persona + operating procedure — the agent's only "program"), `agent.py` (`build_procurement_agent()` → ADK `LlmAgent` + ProcurementOps MCP toolset), `runner.py` (`run_task()` over `InMemoryRunner`, event→trace). CLI `scripts/run_procurement_agent.py` + `make procurement-agent TASK=...`. Commit f993fc4.
+- Deliverables: 6 hermetic tests (persona guardrails, Gemini-env mirror, model precedence, agent wiring); boundary green (agent/ imports only the MCP connector + ADK + google-genai + `shared/*`); ProcurementOps suite 151. Live-verified end-to-end: Gemini (Vertex) → ADK → MCP tools (`get_dashboard`, `get_notifications`) → governed `:8010` → live state → correct operations summary (read-only task; governed write path already proven by the Phase 33 handshake).
+
 ### Later Phase - Deployment + Audit Packaging
 
 - Status: Not started
@@ -280,8 +289,8 @@
 
 ## Active Phase
 
-Phase 33 - ProcurementOps MCP Server + Connectivity (completed 2026-06-04)
+Phase 34 - Gemini + Google ADK Procurement Operations Agent (completed 2026-06-04)
 
 ## Next Phase
 
-Phase 34 - Gemini + Google ADK procurement agent (operate ProcurementOps through the MCP tools, governed; no hardcoded workflows), then Phase 35 onboarding. Cloud Run deployment + demo video remain the final hackathon-submission steps.
+Phase 35 - Onboarding (the user is the first customer). Cloud Run deployment + demo video remain the final hackathon-submission steps.

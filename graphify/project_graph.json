@@ -1,9 +1,9 @@
 {
-  "version": 33,
+  "version": 34,
   "updated_at": "2026-06-04",
   "project": "Agent BlackBox",
-  "phase": "Phase 33 - ProcurementOps MCP Server + Connectivity",
-  "description": "Graph updated for Phase 33: ProcurementOps exposes its governed operations as ~51 Model Context Protocol tools (business_systems/procurementops/mcp/). Each tool is a thin HTTP proxy to an existing ProcurementOps route, so authentication, RBAC, and Agent BlackBox governance apply with no privileged path (DEC-117); HTTP 4xx returns a structured, agent-actionable block. Transports stdio/streamable-http/sse; an ADK MCPToolset connector is ready for the Phase 34 Gemini agent. Boundary preserved (mcp/ imports only shared/* + httpx + mcp). Verified live end-to-end via scripts/mcp_handshake.py.",
+  "phase": "Phase 34 - Gemini + Google ADK Procurement Operations Agent",
+  "description": "Graph updated for Phase 34: an autonomous procurement-operations agent (Gemini via Google ADK, business_systems/procurementops/agent/) operates ProcurementOps through the governed MCP tools (Phase 33) — observe, plan, act, remediate-on-block, retry — with no hardcoded workflows (DEC-118). It acts only through the MCP tools, so auth + RBAC + Agent BlackBox governance apply to everything it does and every action lands on the agent timeline/case-story. A persona is its only program. Boundary preserved (agent/ imports only the MCP connector + ADK + google-genai + shared/*). Live-verified end-to-end (Gemini Vertex -> ADK -> MCP tools -> governed API -> live state).",
   "nodes": [
     {
       "id": "product_agent_blackbox",
@@ -3662,6 +3662,41 @@
       "id": "decision_dec_117",
       "type": "decision",
       "name": "DEC-117 MCP server is a thin governed proxy"
+    },
+    {
+      "id": "phase_34_gemini_adk_procurement_agent",
+      "type": "phase",
+      "name": "Phase 34 - Gemini + Google ADK Procurement Operations Agent"
+    },
+    {
+      "id": "component_procurementops_agent",
+      "type": "component",
+      "name": "ProcurementOpsAgent (Gemini + ADK)"
+    },
+    {
+      "id": "component_procurement_agent_persona",
+      "type": "component",
+      "name": "ProcurementAgentPersona"
+    },
+    {
+      "id": "component_procurement_agent_runner",
+      "type": "component",
+      "name": "ProcurementAgentRunner"
+    },
+    {
+      "id": "component_procurement_agent_config",
+      "type": "component",
+      "name": "ProcurementAgentConfig"
+    },
+    {
+      "id": "entity_procurement_ops_agent",
+      "type": "entity",
+      "name": "procurement_ops_agent (agent name)"
+    },
+    {
+      "id": "decision_dec_118",
+      "type": "decision",
+      "name": "DEC-118 Agent is a persona over governed tools"
     }
   ],
   "edges": [
@@ -7913,6 +7948,61 @@
     {
       "from": "decision_dec_117",
       "to": "component_procurementops_mcp_server",
+      "relationship": "governs"
+    },
+    {
+      "from": "phase_34_gemini_adk_procurement_agent",
+      "to": "component_procurementops_agent",
+      "relationship": "introduces"
+    },
+    {
+      "from": "phase_34_gemini_adk_procurement_agent",
+      "to": "component_procurement_agent_persona",
+      "relationship": "introduces"
+    },
+    {
+      "from": "phase_34_gemini_adk_procurement_agent",
+      "to": "component_procurement_agent_runner",
+      "relationship": "introduces"
+    },
+    {
+      "from": "phase_34_gemini_adk_procurement_agent",
+      "to": "component_procurement_agent_config",
+      "relationship": "introduces"
+    },
+    {
+      "from": "phase_34_gemini_adk_procurement_agent",
+      "to": "entity_procurement_ops_agent",
+      "relationship": "introduces"
+    },
+    {
+      "from": "phase_34_gemini_adk_procurement_agent",
+      "to": "decision_dec_118",
+      "relationship": "introduces"
+    },
+    {
+      "from": "component_procurementops_agent",
+      "to": "component_procurement_agent_persona",
+      "relationship": "uses"
+    },
+    {
+      "from": "component_procurementops_agent",
+      "to": "component_procurement_agent_config",
+      "relationship": "uses"
+    },
+    {
+      "from": "component_procurement_agent_runner",
+      "to": "component_procurementops_agent",
+      "relationship": "runs"
+    },
+    {
+      "from": "component_procurementops_agent",
+      "to": "component_procurementops_adk_connector",
+      "relationship": "acts_through"
+    },
+    {
+      "from": "decision_dec_118",
+      "to": "component_procurementops_agent",
       "relationship": "governs"
     }
   ]
