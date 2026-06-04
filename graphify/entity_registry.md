@@ -485,3 +485,21 @@ Canonical name of the Atlas Vector Search index over `agent_memory_action_cases.
 ### CHHAYA_API_KEY
 
 Canonical environment variable name for the shared API key enforced by `ApiKeyAuthMiddleware`. Accepted via `X-API-Key` or `Authorization: Bearer`.
+
+## Phase 32 Procure-To-Pay Entities
+
+### InventoryItem / GoodsReceipt / Invoice / RFQ / Quotation
+
+Canonical Phase 32 ProcurementOps models (`models.py`). ID prefixes are stable: `ITEM-*` (SKU), `RCPT-*` (receipt), `INV-*` (invoice), `RFQ-*`, `QUO-*`. Persisted to the `proc_inventory_items`, `proc_goods_receipts`, `proc_invoices`, `proc_rfqs`, `proc_quotations` MongoDB collections (single-unique-indexed on `sku`/`receipt_id`/`invoice_id`/`rfq_id`/`quotation_id`). Do not rename collections or ID prefixes casually.
+
+### FINANCE (role)
+
+Canonical ProcurementOps role for payment authority (`auth_roles.py`). Maps from `finance_approval` in `APPROVAL_TYPE_ROLE` and gates `invoices/{id}/approve-payment` and `invoices/{id}/pay`.
+
+### compare_quotations / award_rfq
+
+Canonical sourcing operations. `compare_quotations` returns `recommended_quotation_id` from the weighted score (price 0.5 / delivery 0.25 / vendor rating 0.25); `award_rfq` records the winning quotation. Scoring weights are a locked decision (DEC-115).
+
+### match_invoice (3-way match)
+
+Canonical invoice-validation operation: PO reference + amount tolerance + matching goods receipt. Locked as the approval gate for payment (DEC-114).

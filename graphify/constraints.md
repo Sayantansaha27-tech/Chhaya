@@ -190,3 +190,15 @@ Live MongoDB and Gemini are activated by runtime env (loaded via uvicorn `--env-
 Embeddings are kept off the governed critical path (`AGENT_MEMORY_EMBED_ON_WRITE=false` by default); the semantic-memory bank is embedded by `scripts/build_semantic_memory.py`. The default embedding model is `text-embedding-005` for interactive latency.
 
 Test packages pin hermetic config (`MONGODB_ENABLED=false`, `*_STORAGE_MODE=local_json`, `PROCUREMENTOPS_ALLOW_STATE_RESET=false`, `CHHAYA_API_KEY=""`) so the developer `.env` never changes test behavior.
+
+## Phase 32 Scope + Usability Constraints (DEC-113)
+
+Priority order is locked: (1) make ProcurementOps a genuinely usable, end-to-end procurement system, then (2) MCP / connectivity (Phase 33), then (3) onboarding. Scope is **procurement-only**.
+
+No event-driven scenarios and no hardcoded demo workflows. Operations a user takes must actually persist and reflect in state (raise a PR, issue a PO, receive goods, match/pay an invoice, compare quotes). The future agent (Gemini + Google ADK) must execute every task through governed tools/operations, not scripted flows.
+
+Every new procurement entity (InventoryItem, GoodsReceipt, Invoice, RFQ, Quotation) must be wired across all three persistence backends (in-memory base / local JSON / MongoDB) and seeded consistently — a new entity added to only one backend is a defect. MongoDB collections use the `proc_*` prefix with single-unique indexes.
+
+Procure-to-pay controls are non-negotiable: goods receipt → inventory increment; invoice approval gated by a 3-way match (PO + amount tolerance + goods receipt); payment authority is Finance-only (segregation of duties, DEC-114). Quotation comparison is weighted (not cheapest-wins, DEC-115).
+
+The operator UI stays a single declarative surface (`OperationsConsole.tsx` `ENTITIES`); new features are added as config, not forked pages (DEC-116).

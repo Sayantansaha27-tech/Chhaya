@@ -783,3 +783,31 @@
 - Decision: Refine RBAC so each approval type may be granted only by its specialist role (`enforce_approval_type_role`, mapping `ApprovalType` -> role: budget_owner_approval->budget_owner, procurement_approval/manager_approval->procurement_officer, finance_approval->budget_owner, vendor_risk_approval->risk_approver). Defer same-identity-approval prevention (the requester cannot approve their own request): it requires per-user identities, but the current auth model maps shared keys to roles (not individuals) and `approved_by` is caller-provided/spoofable — a soft check would be security theater.
 - Reason: Per-type SoD is cleanly enforceable with the existing `ApprovalType` enum and adds real depth (a budget owner cannot grant a vendor-risk approval). True same-identity SoD needs a per-user identity layer (future work).
 - Status: Locked (same-identity remains future work; see Open Questions Q34).
+
+## DEC-113 - Make ProcurementOps A Genuinely Usable Procure-To-Pay System First (Priority Order)
+
+- Date: 2026-06-03
+- Decision: Before any agent autonomy, MCP, or onboarding work, ProcurementOps must be a real, end-to-end usable procurement system — actions a user takes (raise a PR, issue a PO, receive goods, match/pay an invoice, compare quotes) actually persist and reflect in state. Priority order locked: (1) usable procurement system, (2) MCP / connectivity (Phase 33), (3) onboarding (the user is the first customer). Scope is **procurement-only**. **No event-driven scenarios and no hardcoded demo workflows** — the agent (Gemini + Google ADK, Phase 33+) must execute every task through governed tools, not scripted flows.
+- Reason: The user (store owner / first customer) will operate the system for real and judges will test it live; a single scripted workflow is not a product. Gemini is a capable actor and the ADK + MCP path lets it operate the system generally, so the system surface (not bespoke scenarios) is where the work belongs.
+- Status: Locked. Phase 32 delivers (1); Phase 33 begins (2).
+
+## DEC-114 - Procure-To-Pay Spine: Receipt→Inventory, 3-Way Invoice Match, Finance-Gated Payment
+
+- Date: 2026-06-03
+- Decision: Implement the full procure-to-pay lifecycle deterministically in the ProcurementOps repository. A goods receipt against a PO increments on-hand `InventoryItem.current_stock` per SKU line. An invoice is validated by a **3-way match** (purchase order reference + amount within tolerance + a matching goods receipt) which gates approval (`matched`→approved). Payment is recorded as partial/paid and is **Finance-only**: a new `FINANCE` role plus `finance_approval`→FINANCE in the approval-type map; `approve-payment` and `pay` routes require FINANCE.
+- Reason: Receiving and invoice matching are the controls that prevent paying for goods not received or amounts not ordered; payment authority is a classic segregation-of-duties boundary. Keeping the spine deterministic in the repository keeps it testable and keeps governance/agent layers thin on top.
+- Status: Locked. Wired across all three persistence backends (in-memory / local JSON / MongoDB) and verified live on Atlas.
+
+## DEC-115 - RFQ/Quotation Comparison Is Weighted, Not Cheapest-Wins
+
+- Date: 2026-06-03
+- Decision: `compare_quotations` ranks quotes by a weighted score (0.5 × normalized price + 0.25 × normalized delivery time + 0.25 × vendor performance rating) and returns a `recommended_quotation_id`; `award_rfq` records the winning quotation on the RFQ. The recommendation can prefer a higher-rated / faster vendor over the cheapest.
+- Reason: Real sourcing decisions trade price against delivery and vendor reliability; cheapest-wins is naive and would undercut the system's credibility as a procurement tool.
+- Status: Locked.
+
+## DEC-116 - Operations Console Stays A Single Declarative Surface (Extended, Not Forked)
+
+- Date: 2026-06-03
+- Decision: All new procurement surfaces are added to the existing declarative `OperationsConsole.tsx` `ENTITIES` config rather than new bespoke pages. The generic action runner was extended minimally to support GET row-actions (`method`) and custom request bodies (`buildBody`, for nested goods-receipt lines), plus a single special `kind: "dashboard"` tab that renders KPI tiles + a notifications/alerts panel from `GET /dashboard` and `GET /notifications`. One config drives every table, action, and form.
+- Reason: One declarative surface keeps the operator UI consistent and cheap to extend as procurement grows; forking pages per entity would multiply maintenance and drift. The two small runtime additions (GET actions, custom body) cover every new operation without special-casing.
+- Status: Locked. `/procurementops/ops` now covers vendors, PRs, requisitions, budgets, reservations, approvals, POs, evidence, blocked actions, timeline, policies, inventory, goods receipts, invoices, RFQ/quotes, purchase history, and a dashboard.

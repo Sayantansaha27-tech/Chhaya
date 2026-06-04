@@ -811,6 +811,107 @@ These APIs belong to the standalone ProcurementOps business system. Agent BlackB
 - Change: Every POST/PUT/PATCH/DELETE on both services requires `CHHAYA_API_KEY` (`X-API-Key` or `Authorization: Bearer`) when the key is configured; reads/health exempt. `401` on missing/invalid key.
 - Related components: ApiKeyAuthMiddleware (`shared/auth.py`).
 
+## Phase 32 Routes - Procure-To-Pay, Sourcing, Dashboard
+
+All under the ProcurementOps service (`:8010`, prefix `/procurementops`). Mutations require `CHHAYA_API_KEY`; role-gated routes noted below.
+
+### GET /procurementops/inventory · GET /procurementops/inventory/{sku}
+
+- Status: Implemented for Phase 32 (32.2)
+- Purpose: List / fetch on-hand inventory items. Response: `InventoryItemListResponse` / `InventoryItem`.
+- Related components: InventoryLedger, repository `_adjust_stock`.
+
+### POST /procurementops/purchase-orders/{purchase_order_id}/goods-receipt
+
+- Status: Implemented for Phase 32 (32.2)
+- Purpose: Record a goods receipt against a PO; increments `InventoryItem.current_stock` per SKU line. Request: `GoodsReceiptCreateRequest` (`received_by`, `lines[]`). Response: `GoodsReceipt`.
+- Related components: GoodsReceiptCreate, InventoryLedger.
+
+### GET /procurementops/goods-receipts
+
+- Status: Implemented for Phase 32 (32.2)
+- Purpose: List goods receipts. Response: `GoodsReceiptListResponse`.
+
+### POST /procurementops/purchase-orders/{purchase_order_id}/invoice
+
+- Status: Implemented for Phase 32 (32.2)
+- Purpose: Create an invoice against a PO. Request: `InvoiceCreateRequest` (`invoice_number`, `amount`, `due_date`, optional `lines[]`). Response: `Invoice`.
+- Related components: InvoiceCreate.
+
+### GET /procurementops/invoices · GET /procurementops/invoices/{invoice_id}
+
+- Status: Implemented for Phase 32 (32.2)
+- Purpose: List / fetch invoices. Response: `InvoiceListResponse` / `Invoice`.
+
+### POST /procurementops/invoices/{invoice_id}/match
+
+- Status: Implemented for Phase 32 (32.2)
+- Purpose: 3-way match (PO reference + amount tolerance + matching goods receipt). Sets status `matched` when all three agree (records `match_result`). Response: `Invoice`.
+- Related components: InvoiceThreeWayMatch (DEC-114).
+
+### POST /procurementops/invoices/{invoice_id}/approve-payment (FINANCE)
+
+- Status: Implemented for Phase 32 (32.2)
+- Purpose: Approve a matched invoice for payment. Role-gated: `require_role(FINANCE)`. Response: `Invoice`.
+
+### POST /procurementops/invoices/{invoice_id}/pay (FINANCE)
+
+- Status: Implemented for Phase 32 (32.2)
+- Purpose: Record (partial/full) payment; sets `payment_status` partial/paid. Request: `InvoicePaymentRequest` (`amount`). Role-gated: `require_role(FINANCE)`. Response: `Invoice`.
+
+### GET /procurementops/rfqs · GET /procurementops/rfqs/{rfq_id}
+
+- Status: Implemented for Phase 32 (32.3)
+- Purpose: List / fetch RFQs. Response: `RFQListResponse` / `RFQ`.
+
+### POST /procurementops/rfqs (REQUESTER | PROCUREMENT_OFFICER)
+
+- Status: Implemented for Phase 32 (32.3)
+- Purpose: Create an RFQ. Request: `RFQCreateRequest`. Response: `RFQ`.
+
+### GET /procurementops/rfqs/{rfq_id}/quotations · POST /procurementops/rfqs/{rfq_id}/quotations
+
+- Status: Implemented for Phase 32 (32.3)
+- Purpose: List / submit quotations for an RFQ (`total_price = unit_price × quantity`). Request: `QuotationCreateRequest`. Response: `QuotationListResponse` / `Quotation`.
+
+### GET /procurementops/rfqs/{rfq_id}/compare
+
+- Status: Implemented for Phase 32 (32.3)
+- Purpose: Weighted comparison (0.5 price + 0.25 delivery + 0.25 vendor rating); returns `{rfq_id, quantity, quotations[], recommended_quotation_id}` (DEC-115).
+- Related components: QuotationComparison.
+
+### POST /procurementops/rfqs/{rfq_id}/award (PROCUREMENT_OFFICER)
+
+- Status: Implemented for Phase 32 (32.3)
+- Purpose: Award the RFQ to a quotation. Request: `RFQAwardRequest` (`quotation_id`). Response: `RFQ`.
+
+### GET /procurementops/dashboard
+
+- Status: Implemented for Phase 32 (32.4)
+- Purpose: Operational KPI summary (`pending_approvals`, `open_purchase_orders`, `open_rfqs`, `total_paid_spend`, `outstanding_invoices`, `overdue_invoices[]`, `out_of_stock_items[]`, `blocked_actions`, `top_vendors[]`).
+- Related components: DashboardSummary.
+
+### GET /procurementops/notifications
+
+- Status: Implemented for Phase 32 (32.4)
+- Purpose: Derived alerts (`approval_pending`, `payment_overdue`, `invoice_pending`, `out_of_stock`, `blocked_action`) as `{count, items[]}` with `type`/`severity`/`message`/`object_ref`.
+- Related components: AlertsDerivation.
+
+### GET /procurementops/purchase-history
+
+- Status: Implemented for Phase 32 (32.4)
+- Purpose: Procure-to-pay audit view per PO (PO + receipt + invoice + payment status). Query: `query`, `vendor_id`, `status`. Response: `{count, items[]}`.
+
+### GET /procurementops/evidence-documents/{evidence_id}/download
+
+- Status: Implemented for Phase 32 (32.4)
+- Purpose: Return stored document content (`content_base64`, `content_type`, `has_content`). `EvidenceDocument` gained `content_base64`/`content_type`; `POST /evidence-documents` accepts them.
+
+### POST /procurementops/purchase-requests/{purchase_request_id}/send-back
+
+- Status: Implemented for Phase 32 (32.1)
+- Purpose: Send a submitted purchase request back for revision (`submitted`→`needs_review`); `submit` now accepts `draft` OR `needs_review`. Role-gated to approver roles.
+
 ## Planned Future Routes
 
 ### GET /business-systems

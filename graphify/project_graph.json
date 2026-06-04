@@ -1,9 +1,9 @@
 {
-  "version": 31,
-  "updated_at": "2026-06-02",
+  "version": 32,
+  "updated_at": "2026-06-03",
   "project": "Agent BlackBox",
-  "phase": "Phase 31 - Semantic Agent Memory + Governance Console + Coverage/Auth Hardening",
-  "description": "Graph updated for Phase 31: live MongoDB activated and used as semantic agent memory (Atlas Vector Search + Gemini retrieval-augmented explanation), a ProcurementOps Governance Console, every purchase-order commit point governed (no ungoverned side door), and an API-key auth gate on all mutations.",
+  "phase": "Phase 32 - ProcurementOps Procure-To-Pay Completeness + Operations Console",
+  "description": "Graph updated for Phase 32: ProcurementOps is now a genuinely usable end-to-end procurement system (DEC-113) — procure-to-pay spine (goods receipt -> inventory, invoice 3-way match, Finance-gated payment; DEC-114), weighted RFQ/quotation comparison + award (DEC-115), dashboard + derived alerts + purchase history + document upload, and a single declarative Operations Console covering every entity (DEC-116). New models persisted across all three backends + proc_* MongoDB collections. No event-driven scenarios, no hardcoded workflows; MCP is Phase 33.",
   "nodes": [
     {
       "id": "product_agent_blackbox",
@@ -3507,6 +3507,121 @@
       "id": "api_procurementops_blackbox_po_approve",
       "type": "api",
       "name": "POST /procurementops/blackbox/purchase-orders/{id}/approve"
+    },
+    {
+      "id": "phase_32_procure_to_pay_completeness_operations_console",
+      "type": "phase",
+      "name": "Phase 32 - ProcurementOps Procure-To-Pay Completeness + Operations Console"
+    },
+    {
+      "id": "model_inventory_item",
+      "type": "model",
+      "name": "InventoryItem"
+    },
+    {
+      "id": "model_goods_receipt",
+      "type": "model",
+      "name": "GoodsReceipt"
+    },
+    {
+      "id": "model_invoice",
+      "type": "model",
+      "name": "Invoice"
+    },
+    {
+      "id": "model_rfq",
+      "type": "model",
+      "name": "RFQ"
+    },
+    {
+      "id": "model_quotation",
+      "type": "model",
+      "name": "Quotation"
+    },
+    {
+      "id": "component_inventory_ledger",
+      "type": "component",
+      "name": "InventoryLedger"
+    },
+    {
+      "id": "component_goods_receipt_create",
+      "type": "component",
+      "name": "GoodsReceiptCreate"
+    },
+    {
+      "id": "component_invoice_three_way_match",
+      "type": "component",
+      "name": "InvoiceThreeWayMatch"
+    },
+    {
+      "id": "component_quotation_comparison",
+      "type": "component",
+      "name": "QuotationComparison"
+    },
+    {
+      "id": "component_dashboard_summary",
+      "type": "component",
+      "name": "DashboardSummary + AlertsDerivation"
+    },
+    {
+      "id": "component_finance_role",
+      "type": "component",
+      "name": "FinanceRole"
+    },
+    {
+      "id": "component_operations_console_p2p",
+      "type": "component",
+      "name": "OperationsConsole procure-to-pay extension"
+    },
+    {
+      "id": "role_finance",
+      "type": "entity",
+      "name": "FINANCE role"
+    },
+    {
+      "id": "api_procurementops_inventory",
+      "type": "api",
+      "name": "GET /procurementops/inventory"
+    },
+    {
+      "id": "api_procurementops_goods_receipt",
+      "type": "api",
+      "name": "POST /procurementops/purchase-orders/{id}/goods-receipt"
+    },
+    {
+      "id": "api_procurementops_invoice_create",
+      "type": "api",
+      "name": "POST /procurementops/purchase-orders/{id}/invoice"
+    },
+    {
+      "id": "api_procurementops_invoice_match",
+      "type": "api",
+      "name": "POST /procurementops/invoices/{id}/match"
+    },
+    {
+      "id": "api_procurementops_invoice_pay",
+      "type": "api",
+      "name": "POST /procurementops/invoices/{id}/pay (FINANCE)"
+    },
+    {
+      "id": "api_procurementops_rfq_compare",
+      "type": "api",
+      "name": "GET /procurementops/rfqs/{id}/compare"
+    },
+    {
+      "id": "api_procurementops_rfq_award",
+      "type": "api",
+      "name": "POST /procurementops/rfqs/{id}/award"
+    },
+    {
+      "id": "api_procurementops_dashboard",
+      "type": "api",
+      "name": "GET /procurementops/dashboard"
+    },
+    {
+      "id": "api_procurementops_notifications",
+      "type": "api",
+      "name": "GET /procurementops/notifications"
     }
   ],
   "edges": [
@@ -7479,6 +7594,211 @@
       "from": "phase_31_semantic_memory_console_governance_auth",
       "to": "tool_approve_purchase_order",
       "relationship": "introduces"
+    },
+    {
+      "from": "phase_32_procure_to_pay_completeness_operations_console",
+      "to": "model_inventory_item",
+      "relationship": "introduces"
+    },
+    {
+      "from": "phase_32_procure_to_pay_completeness_operations_console",
+      "to": "model_goods_receipt",
+      "relationship": "introduces"
+    },
+    {
+      "from": "phase_32_procure_to_pay_completeness_operations_console",
+      "to": "model_invoice",
+      "relationship": "introduces"
+    },
+    {
+      "from": "phase_32_procure_to_pay_completeness_operations_console",
+      "to": "model_rfq",
+      "relationship": "introduces"
+    },
+    {
+      "from": "phase_32_procure_to_pay_completeness_operations_console",
+      "to": "model_quotation",
+      "relationship": "introduces"
+    },
+    {
+      "from": "phase_32_procure_to_pay_completeness_operations_console",
+      "to": "component_inventory_ledger",
+      "relationship": "introduces"
+    },
+    {
+      "from": "phase_32_procure_to_pay_completeness_operations_console",
+      "to": "component_goods_receipt_create",
+      "relationship": "introduces"
+    },
+    {
+      "from": "phase_32_procure_to_pay_completeness_operations_console",
+      "to": "component_invoice_three_way_match",
+      "relationship": "introduces"
+    },
+    {
+      "from": "phase_32_procure_to_pay_completeness_operations_console",
+      "to": "component_quotation_comparison",
+      "relationship": "introduces"
+    },
+    {
+      "from": "phase_32_procure_to_pay_completeness_operations_console",
+      "to": "component_dashboard_summary",
+      "relationship": "introduces"
+    },
+    {
+      "from": "phase_32_procure_to_pay_completeness_operations_console",
+      "to": "component_finance_role",
+      "relationship": "introduces"
+    },
+    {
+      "from": "phase_32_procure_to_pay_completeness_operations_console",
+      "to": "component_operations_console_p2p",
+      "relationship": "introduces"
+    },
+    {
+      "from": "phase_32_procure_to_pay_completeness_operations_console",
+      "to": "role_finance",
+      "relationship": "introduces"
+    },
+    {
+      "from": "phase_32_procure_to_pay_completeness_operations_console",
+      "to": "api_procurementops_inventory",
+      "relationship": "introduces"
+    },
+    {
+      "from": "phase_32_procure_to_pay_completeness_operations_console",
+      "to": "api_procurementops_goods_receipt",
+      "relationship": "introduces"
+    },
+    {
+      "from": "phase_32_procure_to_pay_completeness_operations_console",
+      "to": "api_procurementops_invoice_create",
+      "relationship": "introduces"
+    },
+    {
+      "from": "phase_32_procure_to_pay_completeness_operations_console",
+      "to": "api_procurementops_invoice_match",
+      "relationship": "introduces"
+    },
+    {
+      "from": "phase_32_procure_to_pay_completeness_operations_console",
+      "to": "api_procurementops_invoice_pay",
+      "relationship": "introduces"
+    },
+    {
+      "from": "phase_32_procure_to_pay_completeness_operations_console",
+      "to": "api_procurementops_rfq_compare",
+      "relationship": "introduces"
+    },
+    {
+      "from": "phase_32_procure_to_pay_completeness_operations_console",
+      "to": "api_procurementops_rfq_award",
+      "relationship": "introduces"
+    },
+    {
+      "from": "phase_32_procure_to_pay_completeness_operations_console",
+      "to": "api_procurementops_dashboard",
+      "relationship": "introduces"
+    },
+    {
+      "from": "phase_32_procure_to_pay_completeness_operations_console",
+      "to": "api_procurementops_notifications",
+      "relationship": "introduces"
+    },
+    {
+      "from": "component_inventory_ledger",
+      "to": "model_inventory_item",
+      "relationship": "manages"
+    },
+    {
+      "from": "component_goods_receipt_create",
+      "to": "model_goods_receipt",
+      "relationship": "creates"
+    },
+    {
+      "from": "component_goods_receipt_create",
+      "to": "component_inventory_ledger",
+      "relationship": "updates"
+    },
+    {
+      "from": "component_invoice_three_way_match",
+      "to": "model_invoice",
+      "relationship": "manages"
+    },
+    {
+      "from": "component_invoice_three_way_match",
+      "to": "model_goods_receipt",
+      "relationship": "matches_against"
+    },
+    {
+      "from": "component_quotation_comparison",
+      "to": "model_rfq",
+      "relationship": "manages"
+    },
+    {
+      "from": "component_quotation_comparison",
+      "to": "model_quotation",
+      "relationship": "ranks"
+    },
+    {
+      "from": "component_finance_role",
+      "to": "component_invoice_three_way_match",
+      "relationship": "gates_payment_of"
+    },
+    {
+      "from": "api_procurementops_goods_receipt",
+      "to": "component_goods_receipt_create",
+      "relationship": "exposes"
+    },
+    {
+      "from": "api_procurementops_invoice_match",
+      "to": "component_invoice_three_way_match",
+      "relationship": "exposes"
+    },
+    {
+      "from": "api_procurementops_invoice_pay",
+      "to": "component_invoice_three_way_match",
+      "relationship": "exposes"
+    },
+    {
+      "from": "api_procurementops_rfq_compare",
+      "to": "component_quotation_comparison",
+      "relationship": "exposes"
+    },
+    {
+      "from": "api_procurementops_rfq_award",
+      "to": "component_quotation_comparison",
+      "relationship": "exposes"
+    },
+    {
+      "from": "api_procurementops_dashboard",
+      "to": "component_dashboard_summary",
+      "relationship": "exposes"
+    },
+    {
+      "from": "api_procurementops_notifications",
+      "to": "component_dashboard_summary",
+      "relationship": "exposes"
+    },
+    {
+      "from": "api_procurementops_inventory",
+      "to": "component_inventory_ledger",
+      "relationship": "exposes"
+    },
+    {
+      "from": "component_operations_console_p2p",
+      "to": "api_procurementops_dashboard",
+      "relationship": "consumes"
+    },
+    {
+      "from": "component_operations_console_p2p",
+      "to": "api_procurementops_invoice_match",
+      "relationship": "consumes"
+    },
+    {
+      "from": "component_operations_console_p2p",
+      "to": "api_procurementops_rfq_compare",
+      "relationship": "consumes"
     }
   ]
 }

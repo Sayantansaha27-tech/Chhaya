@@ -6,10 +6,10 @@ It is not production app memory, not MongoDB memory, not a user-facing feature, 
 
 ## Current Phase
 
-- Product: Agent BlackBox
-- Phase: Phase 17 - Developer Experience + Integration Examples + Monorepo Boundary Hardening
-- App code status: Developer quickstart, API cookbook, Integration SDK cookbook, examples, Makefile targets, and boundary validation are in place.
-- Next phase: PRD 18 - Browser QA / UI Polish or First Standalone Business System Planning
+- Product: Agent BlackBox (with ProcurementOps as the governed business system)
+- Phase: Phase 32 - ProcurementOps Procure-To-Pay Completeness + Operations Console (completed 2026-06-03)
+- App code status: ProcurementOps is a genuinely usable end-to-end procurement system — procure-to-pay spine (goods receipt → inventory, invoice 3-way match, Finance-gated payment), weighted RFQ/quotation comparison, dashboard + alerts + purchase history + document upload, all surfaced in a single declarative Operations Console. New models persisted across all three backends + `proc_*` MongoDB collections. See `current_state.md` / `phase_registry.md` for authoritative status.
+- Next phase: Phase 33 - ProcurementOps MCP Server + Connectivity (governed operations as MCP tools; foundation for the Gemini + Google ADK agent and onboarding)
 
 ## Product Boundary
 

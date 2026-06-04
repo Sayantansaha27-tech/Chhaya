@@ -2,14 +2,15 @@
 
 ## Phase Status
 
-- Current Product: Agent BlackBox
-- Current Phase: Phase 31 - Semantic Agent Memory + Governance Console + Coverage/Auth Hardening
+- Current Product: Agent BlackBox (with ProcurementOps as the governed business system)
+- Current Phase: Phase 32 - ProcurementOps Procure-To-Pay Completeness + Operations Console (completed 2026-06-03)
+- Phase 32 Status: Completed 2026-06-03. ProcurementOps is now a genuinely usable, end-to-end procurement system (DEC-113, priority #1 before MCP/onboarding) — procurement-only, no event-driven scenarios, no hardcoded workflows. Delivered: vendor enrichment + PR send-back + `FINANCE` role (32.1, bf80865); procure-to-pay spine — goods receipt → inventory stock, invoice 3-way match, Finance-gated payment (32.2, eafa2dd, DEC-114); RFQ/quotation weighted comparison + award (32.3, 282de04, DEC-115); dashboard + derived notifications/alerts + purchase-history search + base64 document upload (32.4, 6107528); Operations Console UI covering inventory/receipts/invoices/RFQ-quotes/history + a dashboard/notifications view (32.5, 418563b, DEC-116). New models (InventoryItem, GoodsReceipt, Invoice, RFQ, Quotation) wired across all three persistence backends + `proc_*` Mongo collections/indexes. ProcurementOps suite 133 tests, backend 211, boundary green; frontend 18 tests + tsc + next build green; verified live on MongoDB Atlas (rice stock 0→10, invoice matched + paid, RFQ recommendation, dashboard/notifications).
 - Phase 31 Status: Implemented and stabilized on 2026-06-02 — baseline committed (157ca7d), Graphify reconciled, and live validations passed (full Mongo E2E 33/33, fast E2E + verify flags 17/17, live Gemini generated + persisted)
 - Phase 30.1 Status: Partially implemented (fast hackathon path + Mongo/index/status optimization; recorded retroactively in Graphify on 2026-06-02; remaining scope tracked in Open Questions Q32)
 - Process note: Phase 31 landed ahead of Graphify/session-log updates and before PRD 30.1 was closed; Graphify reconciled 2026-06-02. Per dev-team review, stabilize via baseline commit, Graphify update, and reruns of live full Mongo E2E, fast Mongo E2E with verification flags, and live Gemini validation.
 - Hardening Status (2026-06-02): Governance-coverage audit completed over all 48 mutating endpoints — external-spend commit points (PO create/submit/approve) fully governed, no ungoverned path. Input/idempotency fixes shipped (budget-reservation idempotency; clean 404 for unknown requisition). RBAC / segregation of duties implemented (DEC-111, resolves Q34): role-mapped API keys + per-route `require_role` on SoD-critical actions (requester/budget_owner/procurement_officer/risk_approver/admin); a single identity can no longer both attempt a PO and satisfy its controls. Validated by 6 RBAC tests + live + full E2E (33/33). Commits b030cfc, plus RBAC commit.
 - Live Scenario Suite (2026-06-02): `scripts/run_scenario_suite.py` (`make scenario-suite`) — 18 checks over the audited surfaces against the running services (auth, governance allow/block, closed side door, remediation loop, idempotency, input validation, RBAC SoD, Gemini grounded explanation). 18/18 green. Replaces the ad-hoc /tmp probes.
-- Operations Console (2026-06-03): full ProcurementOps operator UI at `/procurementops/ops` (`OperationsConsole.tsx`) — browse + act across vendors, purchase requests, requisitions, budgets + reservations, approvals, purchase orders (governed), evidence, blocked actions, timeline, policies. Declarative entity config drives generic tables/actions/forms. Three frontend surfaces now: `/` Command Center, `/procurementops` Governance Console, `/procurementops/ops` Operations Console. Frontend: 17 tests, typecheck + build green.
+- Operations Console (2026-06-03): full ProcurementOps operator UI at `/procurementops/ops` (`OperationsConsole.tsx`) — browse + act across vendors, purchase requests, requisitions, budgets + reservations, approvals, purchase orders (governed), evidence, blocked actions, timeline, policies, and (Phase 32.5) inventory, goods receipts, invoices (match/approve-payment/pay), RFQ/quotes (compare/add-quote/award), purchase history, plus a default Dashboard tab (KPI tiles + notifications/alerts panel from `GET /dashboard` + `/notifications`). Declarative entity config drives generic tables/actions/forms; the runner now supports GET row-actions and custom request bodies (DEC-116). Three frontend surfaces: `/` Command Center, `/procurementops` Governance Console, `/procurementops/ops` Operations Console. Frontend: 18 tests, typecheck + build green.
 - Hardening close-out (2026-06-03): Q32 fixed — the `--fast-hackathon` E2E now runs the remediation-reload step whenever `--verify-mongodb` is set, so a clean fast run self-creates the readiness/remediation/timeline records and passes persistence verification (verified clean-state 18/18). RBAC refined (DEC-112) — per-approval-type segregation (each ApprovalType grantable only by its specialist role; 7 RBAC tests). Same-identity-approval prevention deferred (needs per-user identities). All suites + scenario suite + full/fast E2E green.
 - Phase 29.1 Status: Completed
 - Product Direction: Agent BlackBox is a domain-agnostic governance platform for action-taking AI agents.
@@ -30,8 +31,8 @@
 - MongoDB MCP Status: Foundation implemented. MongoDB memory documents are queryable for future MCP/Gemini inspection, but no Gemini reasoning has been added.
 - Deployment Status: Not started.
 - Auth Status: Not started.
-- Graphify Status: Updated for PRD 29.1.
-- Next Phase: PRD 30 - Gemini Intelligence Layer Over MongoDB + Agent BlackBox
+- Graphify Status: Updated for Phase 32 (2026-06-03).
+- Next Phase: Phase 33 - ProcurementOps MCP Server + Connectivity (governed procurement operations exposed as MCP tools; foundation for the Gemini + Google ADK procurement agent and onboarding).
 
 ## Phase 17 Developer Experience
 

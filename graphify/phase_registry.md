@@ -248,6 +248,20 @@
 - Goal: Activate live MongoDB at runtime; upgrade MongoDB to semantic agent memory (Atlas Vector Search + Gemini retrieval-augmented explanation); deliver the hosted ProcurementOps Governance Console (this also fulfils the originally-planned "PRD 31 - Operator UI / Manual Testing Console"); close the ungoverned PO-commit side door; and add an API-key auth gate on all mutations.
 - Process note: this phase bundled several distinct workstreams under one label and initially landed ahead of Graphify/session-log updates. Graphify was reconciled on 2026-06-02.
 
+### Phase 32 - ProcurementOps Procure-To-Pay Completeness + Operations Console
+
+- Status: Completed
+- Started: 2026-06-03
+- Completed: 2026-06-03
+- Goal: Make ProcurementOps a genuinely usable, end-to-end procurement system (priority #1 ahead of MCP and onboarding; DEC-113) — procurement-only, no event-driven scenarios, no hardcoded workflows. Close the procure-to-pay loop and surface every feature in the operator UI.
+- Sub-phases:
+  - 32.1 Vendor enrichment (contact/GST/payment terms/performance rating), purchase-request send-back, and the `FINANCE` role (bf80865).
+  - 32.2 Procure-to-pay spine: goods receipt → inventory stock, invoice 3-way match, Finance-gated payment (eafa2dd; DEC-114).
+  - 32.3 RFQ / quotation weighted comparison + award (282de04; DEC-115).
+  - 32.4 Dashboard, notifications/alerts (derived), purchase history search, document upload (base64) (6107528).
+  - 32.5 Operations Console UI: inventory, goods receipts, invoices, RFQ/quotes, purchase history tabs + a dashboard/notifications view; GET-action + custom-body support in the declarative runner (418563b; DEC-116).
+- Deliverables: new models (InventoryItem, GoodsReceipt, Invoice, RFQ, Quotation) wired across all three persistence backends + MongoDB collections/indexes; ProcurementOps suite 133 tests, backend 211, boundary green; frontend 18 tests, tsc + build green; verified live on Atlas.
+
 ### Later Phase - Deployment + Audit Packaging
 
 - Status: Not started
@@ -255,8 +269,8 @@
 
 ## Active Phase
 
-Phase 31 - Semantic Agent Memory + Governance Console + Coverage/Auth Hardening (stabilized 2026-06-02)
+Phase 32 - ProcurementOps Procure-To-Pay Completeness + Operations Console (completed 2026-06-03)
 
 ## Next Phase
 
-Close out PRD 30.1 optimization scope, then Cloud Run deployment + demo video (hackathon submission)
+Phase 33 - ProcurementOps MCP Server + Connectivity (expose governed procurement operations as MCP tools; foundation for the Gemini + Google ADK procurement agent and onboarding). Cloud Run deployment + demo video remain the final hackathon-submission steps.

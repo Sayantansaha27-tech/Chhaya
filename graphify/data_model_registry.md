@@ -1817,3 +1817,52 @@ These models make CoreGovernancePackage inspectable through API and UI without a
 - Status: Implemented for Phase 31
 - File: `shared/auth.py`
 - Purpose: Shared API key read from `CHHAYA_API_KEY`; accepted via `X-API-Key` or `Authorization: Bearer`. Empty/unset == auth disabled.
+
+## Phase 32 ProcurementOps Procure-To-Pay Models
+
+All in `business_systems/procurementops/backend/app/models.py` (status enums alongside). Persisted across all three backends; MongoDB collections in the Phase 29.1 section pattern (`proc_*`).
+
+### InventoryItem
+
+- Status: Implemented for Phase 32 (32.2)
+- Fields: `sku`, `name`, `category`, `unit`, `unit_cost`, `current_stock`.
+- Purpose: On-hand stock per SKU. Mutated only via repository `_adjust_stock` (goods receipts increment; zero stock raises an out-of-stock alert).
+
+### GoodsReceipt + GoodsReceiptLine
+
+- Status: Implemented for Phase 32 (32.2)
+- Fields: `receipt_id`, `purchase_order_id`, `vendor_id`, `received_by`, `received_at`, `status` (`GoodsReceiptStatus`), `lines[]` (`sku`, `description`, `quantity`), `notes`.
+- Purpose: Records receipt of goods against a PO; each line increments inventory. One of the three legs of the invoice 3-way match.
+
+### Invoice + InvoiceLine
+
+- Status: Implemented for Phase 32 (32.2)
+- Fields: `invoice_id`, `invoice_number`, `purchase_order_id`, `vendor_id`, `invoice_date`, `due_date`, `amount`, `currency`, `status` (`InvoiceStatus`: received/matched/approved/disputed), `payment_status` (`PaymentStatus`: pending/approved/partial/paid), `match_result`, `lines[]` (`description`, `quantity`, `unit_price`), `paid_amount`, `created_at`.
+- Purpose: Vendor invoice; 3-way match (PO + amount tolerance + goods receipt) gates approval; payment is Finance-gated (DEC-114).
+
+### RFQ
+
+- Status: Implemented for Phase 32 (32.3)
+- Fields: `rfq_id`, `item_description`, `category`, `quantity`, `requested_by`, `vendor_ids[]`, `status` (`RFQStatus`: open/quoted/awarded/closed), `awarded_quotation_id`, `created_at`.
+- Purpose: Request for quotation sent to candidate vendors; awarded to a winning quotation.
+
+### Quotation
+
+- Status: Implemented for Phase 32 (32.3)
+- Fields: `quotation_id`, `rfq_id`, `vendor_id`, `unit_price`, `total_price` (= unit_price × quantity), `delivery_days`, `payment_terms`, `notes`, `status` (`QuotationStatus`), `created_at`.
+- Purpose: A vendor's quote against an RFQ; ranked by weighted score in `compare_quotations` (DEC-115).
+
+### Vendor (enriched)
+
+- Status: Updated for Phase 32 (32.1)
+- Added fields: `contact_person`, `contact_email`, `contact_phone`, `address`, `tax_id` (GST), `payment_terms`, `performance_rating` (float, 0–5, used in quotation scoring).
+
+### EvidenceDocument (content)
+
+- Status: Updated for Phase 32 (32.4)
+- Added fields: `content_base64`, `content_type` — actual document bytes (base64), returned by `GET /evidence-documents/{id}/download`.
+
+### Status enums
+
+- Status: Implemented for Phase 32
+- `GoodsReceiptStatus`, `InvoiceStatus`, `PaymentStatus`, `RFQStatus`, `QuotationStatus` — added to `models.py` alongside the existing ProcurementOps enums.

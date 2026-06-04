@@ -1592,3 +1592,55 @@ Planned future UI work should extend the command center rather than resurrect th
 - Status: Implemented 2026-06-02
 - File: `scripts/run_scenario_suite.py` (Makefile `scenario-suite`)
 - Purpose: Repeatable live scenario suite over the audited surfaces against the running services (real MongoDB + Gemini + governance + auth/RBAC). 8 scenario groups / 18 checks: authentication, governance decisions (safe allow / unsafe block), the closed PO-commit side door, the remediation loop, idempotency (budget no-double-debit, PO double-approve guard), input validation (404 / 4xx), RBAC segregation of duties (role keys from `CHHAYA_API_KEYS`), and the read-only Gemini grounded explanation. Exits non-zero on any failure; RBAC scenarios skip (not fail) when role keys are absent.
+
+## Phase 32 ProcurementOps Procure-To-Pay Components
+
+All repository methods live in `business_systems/procurementops/backend/app/repository.py` (base, in-memory) and are wrapped for durability in `local_json_repository.py` and `mongo_repository.py`; routes in `routes.py`.
+
+### InventoryLedger
+
+- Status: Implemented for Phase 32 (32.2)
+- File: `repository.py` (`list_inventory_items`, `get_inventory_item`, `_adjust_stock`)
+- Purpose: Per-SKU on-hand stock. `_adjust_stock` is the single mutation point; goods-receipt lines increment it. Out-of-stock items feed the dashboard + alerts.
+
+### GoodsReceiptCreate
+
+- Status: Implemented for Phase 32 (32.2)
+- File: `repository.py` (`create_goods_receipt`, `list_goods_receipts`, `list_goods_receipts_by_po`)
+- Purpose: Records a receipt against a PO and increments inventory per line. Persisted to `proc_goods_receipts`.
+
+### InvoiceThreeWayMatch
+
+- Status: Implemented for Phase 32 (32.2; DEC-114)
+- File: `repository.py` (`create_invoice`, `match_invoice`, `approve_invoice`, `record_invoice_payment`, `_invoice_overdue`, `list_invoices_by_po`)
+- Purpose: Invoice lifecycle. `match_invoice` performs the 3-way match (PO reference + amount within tolerance + matching goods receipt) and sets `matched`; `approve_invoice` (`matched`→approved) and `record_invoice_payment` (partial/paid) are Finance-gated at the route. Persisted to `proc_invoices`.
+
+### QuotationComparison
+
+- Status: Implemented for Phase 32 (32.3; DEC-115)
+- File: `repository.py` (`create_rfq`, `submit_quotation`, `compare_quotations`, `award_rfq`, `list_rfqs`, `list_quotations_by_rfq`)
+- Purpose: Sourcing. Quotes are scored `0.5×price + 0.25×delivery + 0.25×vendor rating`; `compare_quotations` returns the ranked list + `recommended_quotation_id`; `award_rfq` records the winner. Persisted to `proc_rfqs` / `proc_quotations`.
+
+### DashboardSummary + AlertsDerivation
+
+- Status: Implemented for Phase 32 (32.4)
+- File: `repository.py` (`dashboard_summary`, `list_alerts`, `search_purchase_history`)
+- Purpose: Read-only operational views derived from live state — KPI summary, derived alerts (approval_pending / payment_overdue / invoice_pending / out_of_stock / blocked_action), and procure-to-pay purchase-history search. No new persisted entities.
+
+### FinanceRole
+
+- Status: Implemented for Phase 32 (32.1; DEC-114)
+- File: `business_systems/procurementops/backend/app/auth_roles.py`
+- Purpose: Adds the `FINANCE` role, maps `finance_approval`→FINANCE in `APPROVAL_TYPE_ROLE`, and includes FINANCE in `APPROVER_ROLES`. `approve-payment` and `pay` invoice routes require FINANCE.
+
+### PurchaseRequestSendBack
+
+- Status: Implemented for Phase 32 (32.1)
+- File: `repository.py` (`send_back_purchase_request`); route `/purchase-requests/{id}/send-back`
+- Purpose: Returns a submitted PR for revision (`submitted`→`needs_review`); `submit` accepts `draft` OR `needs_review`. Approver-role gated.
+
+### OperationsConsole procure-to-pay extension (frontend)
+
+- Status: Implemented for Phase 32 (32.5; DEC-116)
+- File: `frontend/components/procurementops/OperationsConsole.tsx`
+- Purpose: Extends the declarative `ENTITIES` config with inventory, goods receipts, invoices (match / approve-payment / pay), RFQ-quotes (compare / add-quote / award + new-RFQ), and purchase history; adds PO row-actions (receive goods → builds nested receipt lines via `buildBody`; create invoice); and a default `kind: "dashboard"` tab (`DashboardView`) rendering KPI tiles + a notifications/alerts panel from `GET /dashboard` + `/notifications`. The generic action runner gained `method` (GET row-actions, e.g. compare) and `buildBody` (custom payloads). Uses `opsGet`/`opsList`/`opsAction`.
