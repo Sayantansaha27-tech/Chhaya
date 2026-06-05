@@ -2,7 +2,7 @@ PYTHON ?= ./venv/bin/python
 
 ENV_FILE ?= .env
 
-.PHONY: backend-test frontend-test core-smoke integration-smoke boundary-check compileall test-all examples-dry-run backend-run procurementops-test procurementops-run procurementops-e2e semantic-memory seed-demo-memory scenario-suite procurementops-mcp procurementops-mcp-http mcp-handshake procurement-agent
+.PHONY: backend-test frontend-test core-smoke integration-smoke boundary-check compileall test-all examples-dry-run backend-run procurementops-test procurementops-run procurementops-e2e semantic-memory seed-demo-memory scenario-suite procurementops-mcp procurementops-mcp-http mcp-handshake procurement-agent onboard
 
 backend-test:
 	$(PYTHON) -m unittest discover backend/tests
@@ -53,6 +53,13 @@ mcp-handshake:
 #   make procurement-agent TASK="Check the dashboard and tell me what needs attention."
 procurement-agent:
 	$(PYTHON) -m scripts.run_procurement_agent "$(TASK)"
+
+# Onboarding (Phase 35): issue role-scoped API keys (incl. the agent's) + setup steps.
+#   make onboard                         # print key bundle + .env block + next steps
+#   make onboard ARGS="--agent-role requester"
+#   make onboard ARGS="--sample-world"   # print a sample provision payload
+onboard:
+	$(PYTHON) -m scripts.onboard $(ARGS)
 
 frontend-test:
 	cd frontend && npm run typecheck && npm test && npm run build

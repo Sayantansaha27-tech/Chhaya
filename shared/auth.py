@@ -65,6 +65,18 @@ def valid_keys() -> set[str]:
     return keys
 
 
+def new_api_key(nbytes: int = 24) -> str:
+    """Generate a fresh URL-safe API key (used by onboarding to issue role keys)."""
+    import secrets
+
+    return secrets.token_urlsafe(nbytes)
+
+
+def format_role_keys(key_roles: dict[str, list[str]]) -> str:
+    """Build a ``CHHAYA_API_KEYS`` value from ``{key: [roles]}`` (inverse of load_role_keys)."""
+    return ",".join(f"{key}:{'|'.join(roles)}" for key, roles in key_roles.items())
+
+
 def auth_enabled() -> bool:
     return bool(valid_keys())
 

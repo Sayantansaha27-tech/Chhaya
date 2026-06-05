@@ -89,5 +89,34 @@ class ProvisionAndStatusTest(unittest.TestCase):
         self.assertTrue(checklist["has_inventory"])
 
 
+class OnboardingKeysTest(unittest.TestCase):
+    def test_format_role_keys_round_trips_through_loader(self) -> None:
+        import os
+        from unittest import mock
+
+        from shared.auth import format_role_keys, load_role_keys
+
+        mapping = {"k-req": ["requester"], "k-fin": ["finance"]}
+        raw = format_role_keys(mapping)
+        with mock.patch.dict(os.environ, {"CHHAYA_API_KEYS": raw}, clear=True):
+            loaded = load_role_keys()
+        self.assertEqual(frozenset(["requester"]), loaded["k-req"])
+        self.assertEqual(frozenset(["finance"]), loaded["k-fin"])
+
+    def test_build_onboarding_keys_issues_role_and_agent_keys(self) -> None:
+        from scripts.onboard import build_onboarding_keys, env_block
+
+        bundle = build_onboarding_keys(agent_role="requester")
+        # one key per role + a distinct agent key
+        self.assertEqual(len(set(bundle["role_keys"])), len(bundle["role_keys"]))
+        self.assertIn(bundle["agent_key"], bundle["role_keys"])
+        self.assertEqual(["requester"], bundle["role_keys"][bundle["agent_key"]])
+        self.assertNotEqual(bundle["superkey"], bundle["agent_key"])
+        block = env_block(bundle)
+        self.assertIn(f"CHHAYA_API_KEY={bundle['superkey']}", block)
+        self.assertIn(f"CHHAYA_MCP_API_KEY={bundle['agent_key']}", block)
+        self.assertIn("CHHAYA_API_KEYS=", block)
+
+
 if __name__ == "__main__":
     unittest.main()
