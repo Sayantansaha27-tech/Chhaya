@@ -217,6 +217,21 @@ class MongoProcurementOpsRepository(ProcurementOpsRepository):
         self.persist_all("send_back_purchase_request")
         return result
 
+    def create_vendor(self, *args, **kwargs):
+        result = super().create_vendor(*args, **kwargs)
+        self.persist_all("create_vendor")
+        return result
+
+    def create_budget(self, *args, **kwargs):
+        result = super().create_budget(*args, **kwargs)
+        self.persist_all("create_budget")
+        return result
+
+    def create_inventory_item(self, *args, **kwargs):
+        result = super().create_inventory_item(*args, **kwargs)
+        self.persist_all("create_inventory_item")
+        return result
+
     def create_goods_receipt(self, *args, **kwargs):
         result = super().create_goods_receipt(*args, **kwargs)
         self.persist_all("create_goods_receipt")

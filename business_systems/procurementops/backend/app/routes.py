@@ -45,6 +45,10 @@ from business_systems.procurementops.backend.app.schemas import (
     AgentBlackBoxGovernanceResultListResponse,
     AgentBlackBoxGovernanceResultResponse,
     AgentActivityEventListResponse,
+    BudgetCreateRequest,
+    InventoryItemCreateRequest,
+    OnboardingProvisionRequest,
+    VendorCreateRequest,
     ApprovalApproveRequest,
     BlockedProcurementActionListResponse,
     BlockedProcurementActionResponse,
@@ -690,6 +694,50 @@ def award_rfq(rfq_id: str, request: RFQAwardRequest) -> RFQ:
         return get_repository().award_rfq(rfq_id, request.quotation_id)
     except ValueError as exc:
         _bad_request_from_value_error(exc)
+
+
+# --- Phase 35: onboarding — foundational entity creation + provisioning ---
+
+@router.post("/vendors", response_model=Vendor, dependencies=[Depends(require_role(PROCUREMENT_OFFICER, ADMIN))])
+def create_vendor(request: VendorCreateRequest) -> Vendor:
+    try:
+        return get_repository().create_vendor(**request.model_dump())
+    except ValueError as exc:
+        _bad_request_from_value_error(exc)
+
+
+@router.post("/budgets", response_model=Budget, dependencies=[Depends(require_role(BUDGET_OWNER, ADMIN))])
+def create_budget(request: BudgetCreateRequest) -> Budget:
+    try:
+        return get_repository().create_budget(**request.model_dump())
+    except ValueError as exc:
+        _bad_request_from_value_error(exc)
+
+
+@router.post("/inventory", response_model=InventoryItem, dependencies=[Depends(require_role(PROCUREMENT_OFFICER, ADMIN))])
+def create_inventory_item(request: InventoryItemCreateRequest) -> InventoryItem:
+    try:
+        return get_repository().create_inventory_item(**request.model_dump())
+    except ValueError as exc:
+        _bad_request_from_value_error(exc)
+
+
+@router.post("/onboarding/provision", dependencies=[Depends(require_role(ADMIN))])
+def onboarding_provision(request: OnboardingProvisionRequest):
+    try:
+        return get_repository().provision_organization(
+            organization=request.organization,
+            vendors=[v.model_dump() for v in request.vendors],
+            budgets=[b.model_dump() for b in request.budgets],
+            inventory_items=[i.model_dump() for i in request.inventory_items],
+        )
+    except ValueError as exc:
+        _bad_request_from_value_error(exc)
+
+
+@router.get("/onboarding/status")
+def onboarding_status():
+    return get_repository().onboarding_status()
 
 
 # --- Phase 32.4: dashboard, notifications, purchase history, document download ---

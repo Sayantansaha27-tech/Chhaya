@@ -460,3 +460,45 @@ class QuotationListResponse(BaseModel):
 
 class RFQAwardRequest(BaseModel):
     quotation_id: str
+
+
+# --- Phase 35: onboarding — foundational entity creation + provisioning ---
+
+class VendorCreateRequest(BaseModel):
+    vendor_name: str
+    vendor_id: str | None = None
+    vendor_status: str = "pending_review"
+    risk_tier: str = "low"
+    approved_categories: list[str] = []
+    contact_person: str = ""
+    contact_email: str = ""
+    contact_phone: str = ""
+    address: str = ""
+    tax_id: str = ""
+    payment_terms: str = "Net 30"
+    performance_rating: float = 0.0
+
+
+class BudgetCreateRequest(BaseModel):
+    department_id: str
+    category: str
+    allocated_amount: float
+    currency: str = "INR"
+    period: str = "FY2026"
+    budget_id: str | None = None
+
+
+class InventoryItemCreateRequest(BaseModel):
+    name: str
+    category: str
+    sku: str | None = None
+    unit: str = "unit"
+    unit_cost: float = 0.0
+    current_stock: float = 0.0
+
+
+class OnboardingProvisionRequest(BaseModel):
+    organization: dict = {}
+    vendors: list[VendorCreateRequest] = []
+    budgets: list[BudgetCreateRequest] = []
+    inventory_items: list[InventoryItemCreateRequest] = []

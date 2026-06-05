@@ -957,6 +957,193 @@ class ProcurementOpsRepository:
                 self._inventory_items[index] = item.model_copy(update={"current_stock": new_stock})
                 return
 
+    # --- Phase 35: onboarding creates (vendor / budget / inventory item) ------
+    def _next_seq_id(self, prefix: str, existing_ids: list[str], width: int = 3) -> str:
+        """Next ``PREFIX-000N`` id, scanning existing numeric suffixes (delete-safe)."""
+        max_n = 0
+        for value in existing_ids:
+            if value.startswith(f"{prefix}-"):
+                suffix = value[len(prefix) + 1 :]
+                if suffix.isdigit():
+                    max_n = max(max_n, int(suffix))
+        return f"{prefix}-{max_n + 1:0{width}d}"
+
+    def create_vendor(
+        self,
+        *,
+        vendor_name: str,
+        vendor_id: str | None = None,
+        vendor_status: str = "pending_review",
+        risk_tier: str = "low",
+        approved_categories: list[str] | None = None,
+        contact_person: str = "",
+        contact_email: str = "",
+        contact_phone: str = "",
+        address: str = "",
+        tax_id: str = "",
+        payment_terms: str = "Net 30",
+        performance_rating: float = 0.0,
+    ) -> Vendor:
+        if not vendor_name.strip():
+            raise ValueError("Vendor name is required.")
+        vid = vendor_id or self._next_seq_id("VEND", [v.vendor_id for v in self._vendors])
+        if self.get_vendor(vid) is not None:
+            raise ValueError(f"Vendor {vid} already exists.")
+        approved = vendor_status == "approved"
+        vendor = Vendor(
+            vendor_id=vid,
+            vendor_name=vendor_name,
+            vendor_status=vendor_status,
+            risk_tier=risk_tier,
+            approved_categories=list(approved_categories or []),
+            compliance_status="compliant" if approved else "pending",
+            bank_verification_status="verified" if approved else "pending",
+            contract_available=False,
+            preferred_supplier=False,
+            last_reviewed_at=_now(),
+            contact_person=contact_person,
+            contact_email=contact_email,
+            contact_phone=contact_phone,
+            address=address,
+            tax_id=tax_id,
+            payment_terms=payment_terms,
+            performance_rating=performance_rating,
+        )
+        self._vendors.append(vendor)
+        return vendor
+
+    def create_budget(
+        self,
+        *,
+        department_id: str,
+        category: str,
+        allocated_amount: float,
+        currency: str = "INR",
+        period: str = "FY2026",
+        budget_id: str | None = None,
+    ) -> Budget:
+        if allocated_amount <= 0:
+            raise ValueError("Budget allocated amount must be positive.")
+        bid = budget_id or self._next_seq_id("BUD", [b.budget_id for b in self._budgets])
+        if self.get_budget_by_id(bid) is not None:
+            raise ValueError(f"Budget {bid} already exists.")
+        budget = Budget(
+            budget_id=bid,
+            department_id=department_id,
+            category=category,
+            period=period,
+            allocated_amount=allocated_amount,
+            committed_amount=0.0,
+            available_amount=allocated_amount,
+            currency=currency,
+        )
+        self._budgets.append(budget)
+        return budget
+
+    def create_inventory_item(
+        self,
+        *,
+        name: str,
+        category: str,
+        sku: str | None = None,
+        unit: str = "unit",
+        unit_cost: float = 0.0,
+        current_stock: float = 0.0,
+    ) -> InventoryItem:
+        if not name.strip():
+            raise ValueError("Inventory item name is required.")
+        item_sku = sku or self._next_seq_id("ITEM", [i.sku for i in self._inventory_items], width=4)
+        if self.get_inventory_item(item_sku) is not None:
+            raise ValueError(f"Inventory item {item_sku} already exists.")
+        item = InventoryItem(
+            sku=item_sku,
+            name=name,
+            category=category,
+            unit=unit,
+            unit_cost=unit_cost,
+            current_stock=current_stock,
+        )
+        self._inventory_items.append(item)
+        return item
+
+    def provision_organization(
+        self,
+        *,
+        organization: dict | None = None,
+        vendors: list[dict] | None = None,
+        budgets: list[dict] | None = None,
+        inventory_items: list[dict] | None = None,
+    ) -> dict:
+        """Stand up a new operator's procurement world in one call (idempotent).
+
+        Creates vendors, budgets, and inventory items via the same create methods
+        an operator would call (so persistence applies in every backend). An entry
+        whose explicit id/sku already exists is skipped, so re-running is safe.
+        """
+        created: dict[str, list[str]] = {"vendors": [], "budgets": [], "inventory_items": []}
+        skipped: dict[str, list[str]] = {"vendors": [], "budgets": [], "inventory_items": []}
+
+        for spec in vendors or []:
+            existing = spec.get("vendor_id")
+            if existing and self.get_vendor(existing) is not None:
+                skipped["vendors"].append(existing)
+                continue
+            created["vendors"].append(self.create_vendor(**spec).vendor_id)
+
+        for spec in budgets or []:
+            existing = spec.get("budget_id")
+            if existing and self.get_budget_by_id(existing) is not None:
+                skipped["budgets"].append(existing)
+                continue
+            created["budgets"].append(self.create_budget(**spec).budget_id)
+
+        for spec in inventory_items or []:
+            existing = spec.get("sku")
+            if existing and self.get_inventory_item(existing) is not None:
+                skipped["inventory_items"].append(existing)
+                continue
+            created["inventory_items"].append(self.create_inventory_item(**spec).sku)
+
+        return {
+            "organization": organization or {},
+            "created": created,
+            "skipped": skipped,
+            "status": self.onboarding_status(),
+        }
+
+    def onboarding_status(self) -> dict:
+        """Readiness checklist for a new operator (what is set up, what is missing)."""
+        approved_vendors = [v for v in self._vendors if v.vendor_status == "approved"]
+        checklist = {
+            "has_vendors": len(self._vendors) > 0,
+            "has_approved_vendor": len(approved_vendors) > 0,
+            "has_budget": len(self._budgets) > 0,
+            "has_inventory": len(self._inventory_items) > 0,
+            "has_policies": len(self.list_policies()) > 0,
+        }
+        next_steps = [
+            label
+            for ready, label in (
+                (checklist["has_vendors"], "Add at least one vendor."),
+                (checklist["has_approved_vendor"], "Approve a vendor so it can be used on a purchase order."),
+                (checklist["has_budget"], "Create a budget for a department/category."),
+                (checklist["has_inventory"], "Add inventory items (SKUs) you stock."),
+            )
+            if not ready
+        ]
+        return {
+            "ready": all(checklist.values()),
+            "checklist": checklist,
+            "counts": {
+                "vendors": len(self._vendors),
+                "approved_vendors": len(approved_vendors),
+                "budgets": len(self._budgets),
+                "inventory_items": len(self._inventory_items),
+                "policies": len(self.list_policies()),
+            },
+            "next_steps": next_steps,
+        }
+
     def list_goods_receipts(self) -> list[GoodsReceipt]:
         return list(self._goods_receipts)
 
