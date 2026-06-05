@@ -26,7 +26,7 @@ type EntityDef = {
   rowActions?: ActionDef[];
   create?: CreateDef;
   note?: string;
-  kind?: "list" | "dashboard";
+  kind?: "list" | "dashboard" | "onboarding";
 };
 
 const id = (row: Row, field: string) => String(row[field] ?? "");
@@ -42,11 +42,28 @@ const ENTITIES: EntityDef[] = [
     columns: []
   },
   {
+    key: "onboarding",
+    label: "Onboarding",
+    kind: "onboarding",
+    path: "/procurementops/onboarding/status",
+    idField: "",
+    columns: []
+  },
+  {
     key: "vendors",
     label: "Vendors",
     path: "/procurementops/vendors",
     idField: "vendor_id",
     columns: ["vendor_id", "name", "status", "vendor_status", "risk_tier", "review_status"],
+    create: {
+      label: "Add vendor",
+      path: "/procurementops/vendors",
+      form: [
+        { name: "vendor_name" }, { name: "vendor_id", label: "vendor_id (optional)" },
+        { name: "contact_email" }, { name: "contact_phone" }, { name: "tax_id", label: "tax_id / GST" },
+        { name: "payment_terms" }, { name: "performance_rating", type: "number" }
+      ]
+    },
     rowActions: [
       { label: "Review", path: (r) => `/procurementops/vendors/${id(r, "vendor_id")}/review`, form: [{ name: "reviewed_by" }, { name: "reason" }] },
       { label: "Approve", tone: "primary", path: (r) => `/procurementops/vendors/${id(r, "vendor_id")}/approve`, form: [{ name: "reviewed_by" }, { name: "reason" }] },
@@ -94,6 +111,14 @@ const ENTITIES: EntityDef[] = [
     path: "/procurementops/budgets",
     idField: "budget_id",
     columns: ["budget_id", "department_id", "category", "allocated_amount", "committed_amount", "available_amount", "currency"],
+    create: {
+      label: "Add budget",
+      path: "/procurementops/budgets",
+      form: [
+        { name: "department_id" }, { name: "category" }, { name: "allocated_amount", type: "number" },
+        { name: "currency" }, { name: "period" }, { name: "budget_id", label: "budget_id (optional)" }
+      ]
+    },
     rowActions: [
       { label: "Check", path: (r) => `/procurementops/budgets/${id(r, "budget_id")}/check`, form: [{ name: "amount", type: "number" }, { name: "currency" }, { name: "object_type" }, { name: "object_id" }] },
       { label: "Reserve", tone: "primary", path: (r) => `/procurementops/budgets/${id(r, "budget_id")}/reserve`, form: [{ name: "amount", type: "number" }, { name: "currency" }, { name: "object_type" }, { name: "object_id" }] }
@@ -155,7 +180,15 @@ const ENTITIES: EntityDef[] = [
     path: "/procurementops/inventory",
     idField: "sku",
     columns: ["sku", "name", "category", "unit", "unit_cost", "current_stock"],
-    note: "Goods receipts increment on-hand stock per SKU; zero stock raises an out-of-stock alert."
+    note: "Goods receipts increment on-hand stock per SKU; zero stock raises an out-of-stock alert.",
+    create: {
+      label: "Add item",
+      path: "/procurementops/inventory",
+      form: [
+        { name: "name" }, { name: "category" }, { name: "sku", label: "sku (optional)" },
+        { name: "unit" }, { name: "unit_cost", type: "number" }, { name: "current_stock", type: "number" }
+      ]
+    }
   },
   {
     key: "goods-receipts",
@@ -268,6 +301,7 @@ export function OperationsConsole() {
   const [items, setItems] = useState<Row[]>([]);
   const [dashboard, setDashboard] = useState<Record<string, unknown> | null>(null);
   const [alerts, setAlerts] = useState<Row[]>([]);
+  const [onboarding, setOnboarding] = useState<Record<string, unknown> | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState<FormState>(null);
@@ -287,6 +321,8 @@ export function OperationsConsole() {
         ]);
         setDashboard(summary);
         setAlerts(notif.items ?? []);
+      } else if (entity.kind === "onboarding") {
+        setOnboarding(await opsGet<Record<string, unknown>>(entity.path));
       } else {
         const data = await opsList(entity.path);
         setItems(data.items ?? []);
@@ -296,6 +332,7 @@ export function OperationsConsole() {
       setItems([]);
       setDashboard(null);
       setAlerts([]);
+      setOnboarding(null);
     } finally {
       setLoading(false);
     }
@@ -361,10 +398,10 @@ export function OperationsConsole() {
           </div>
           <h1 className="text-2xl font-semibold text-frost">ProcurementOps Operations Console</h1>
           <p className="mt-1 max-w-2xl text-sm text-steel">
-            Run the full procure-to-pay lifecycle — vendors, requests, requisitions, budgets, approvals,
-            purchase orders, goods receipts, inventory, 3-way-matched invoices, payments, RFQ/quote
-            comparison, plus a live dashboard, alerts and purchase history. Purchase-order commits are
-            governed by Agent BlackBox; unsafe actions are blocked.
+            Onboard your procurement world (add vendors, budgets and inventory) and run the full
+            procure-to-pay lifecycle — requests, requisitions, approvals, purchase orders, goods receipts,
+            3-way-matched invoices, payments, RFQ/quote comparison, plus a live dashboard, alerts and
+            purchase history. Purchase-order commits are governed by Agent BlackBox; unsafe actions are blocked.
           </p>
         </header>
 
@@ -390,7 +427,11 @@ export function OperationsConsole() {
               {entity.label}
             </h2>
             <span className="rounded-full border border-line bg-white/5 px-2 py-0.5 text-xs text-steel">
-              {entity.kind === "dashboard" ? `${alerts.length} alerts` : items.length}
+              {entity.kind === "dashboard"
+                ? `${alerts.length} alerts`
+                : entity.kind === "onboarding"
+                  ? (onboarding?.ready ? "ready" : "setup")
+                  : items.length}
             </span>
             <div className="ml-auto flex gap-2">
               {entity.create ? (
@@ -413,6 +454,14 @@ export function OperationsConsole() {
               <p className="px-5 py-6 text-sm text-amber">{error}</p>
             ) : (
               <DashboardView summary={dashboard} alerts={alerts} />
+            )
+          ) : entity.kind === "onboarding" ? (
+            loading ? (
+              <p className="px-5 py-6 text-sm text-steel">Loading…</p>
+            ) : error ? (
+              <p className="px-5 py-6 text-sm text-amber">{error}</p>
+            ) : (
+              <OnboardingView summary={onboarding} />
             )
           ) : (
           <div className="overflow-x-auto scrollbar-thin">
@@ -502,6 +551,76 @@ export function OperationsConsole() {
 }
 
 const num = (v: unknown): string => (typeof v === "number" ? v.toLocaleString() : renderCell(v));
+
+const CHECKLIST_LABELS: Record<string, string> = {
+  has_vendors: "At least one vendor",
+  has_approved_vendor: "An approved vendor (usable on a PO)",
+  has_budget: "A budget for a department/category",
+  has_inventory: "Inventory items (SKUs)",
+  has_policies: "Procurement policies"
+};
+
+function OnboardingView({ summary }: { summary: Record<string, unknown> | null }) {
+  if (!summary) return <p className="px-5 py-6 text-sm text-steel">No onboarding data.</p>;
+  const ready = Boolean(summary.ready);
+  const checklist = (summary.checklist ?? {}) as Record<string, boolean>;
+  const counts = (summary.counts ?? {}) as Record<string, unknown>;
+  const nextSteps = Array.isArray(summary.next_steps) ? (summary.next_steps as unknown[]) : [];
+
+  return (
+    <div className="space-y-5 p-5">
+      <div className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm font-semibold ${ready ? "border-signal/50 bg-signal/15 text-frost" : "border-amber/50 bg-amber/10 text-amber"}`}>
+        {ready ? "✓ Your procurement world is ready" : "Finish setting up your procurement world"}
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="rounded-xl border border-line bg-white/5 p-4">
+          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-steel">Setup checklist</h3>
+          <ul className="space-y-1.5 text-sm">
+            {Object.entries(CHECKLIST_LABELS).map(([key, label]) => {
+              const ok = Boolean(checklist[key]);
+              return (
+                <li key={key} className="flex items-center gap-2">
+                  <span className={ok ? "text-signal" : "text-amber"}>{ok ? "✓" : "○"}</span>
+                  <span className={ok ? "text-frost/90" : "text-steel"}>{label}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+
+        <div className="rounded-xl border border-line bg-white/5 p-4">
+          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-steel">Counts</h3>
+          <div className="grid grid-cols-2 gap-2 text-sm text-frost/90">
+            {Object.entries(counts).map(([key, value]) => (
+              <div key={key} className="flex justify-between gap-3 border-b border-line/50 py-0.5">
+                <span className="text-steel">{key.replace(/_/g, " ")}</span>
+                <span>{num(value)}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {nextSteps.length ? (
+        <div className="rounded-xl border border-amber/40 bg-amber/8 p-4">
+          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-amber">Next steps</h3>
+          <ul className="list-disc space-y-1 pl-5 text-sm text-frost/90">
+            {nextSteps.map((step, i) => (
+              <li key={i}>{renderCell(step)}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      <p className="text-xs text-steel">
+        Add vendors, budgets and inventory from their tabs (Add buttons), or bulk-provision via{" "}
+        <code className="rounded bg-black/30 px-1">POST /procurementops/onboarding/provision</code>. Issue role-scoped
+        keys (including the agent&apos;s) with <code className="rounded bg-black/30 px-1">make onboard</code>.
+      </p>
+    </div>
+  );
+}
 
 function DashboardView({ summary, alerts }: { summary: Record<string, unknown> | null; alerts: Row[] }) {
   if (!summary) return <p className="px-5 py-6 text-sm text-steel">No dashboard data.</p>;
