@@ -282,6 +282,18 @@
 - Implemented: `business_systems/procurementops/agent/` — `config.py` (Gemini model resolution + `ensure_gemini_env()` mirroring `GEMINI_API_KEY`→`GOOGLE_API_KEY` / Vertex validation), `persona.py` (operator persona + operating procedure — the agent's only "program"), `agent.py` (`build_procurement_agent()` → ADK `LlmAgent` + ProcurementOps MCP toolset), `runner.py` (`run_task()` over `InMemoryRunner`, event→trace). CLI `scripts/run_procurement_agent.py` + `make procurement-agent TASK=...`. Commit f993fc4.
 - Deliverables: 6 hermetic tests (persona guardrails, Gemini-env mirror, model precedence, agent wiring); boundary green (agent/ imports only the MCP connector + ADK + google-genai + `shared/*`); ProcurementOps suite 151. Live-verified end-to-end: Gemini (Vertex) → ADK → MCP tools (`get_dashboard`, `get_notifications`) → governed `:8010` → live state → correct operations summary (read-only task; governed write path already proven by the Phase 33 handshake).
 
+### Phase 35 - Onboarding (First-Customer Setup)
+
+- Status: Completed
+- Started: 2026-06-05
+- Completed: 2026-06-05
+- Goal: Let a brand-new operator (the user is the first customer — a store owner) stand up their own procurement world — vendors, budgets, inventory, and role-scoped keys for their team and the agent — without editing seed files. Everything is created through the same governed API, so it persists in every backend (DEC-119; resolves Q37 + the Q36 agent-key residual).
+- Sub-phases:
+  - 35.1/35.2 Foundational create endpoints + idempotent provisioning: `create_vendor` / `create_budget` / `create_inventory_item` (base + local_json + mongo persist wrappers; reuse existing `proc_*` collections); `provision_organization()` (one idempotent call, skips existing) + `onboarding_status()` readiness checklist; routes `POST /vendors|/budgets|/inventory`, `POST /onboarding/provision` (admin), `GET /onboarding/status` (bc32312).
+  - 35.3 Role-scoped key issuance: `shared/auth.new_api_key()` + `format_role_keys()`; `scripts/onboard.py` (`make onboard`) issues superkey + per-role keys + a distinct agent key (`CHHAYA_MCP_API_KEY`), emitting the `.env` block — the agent now runs under its own auditable role-scoped identity (765d64d).
+  - 35.4 Onboarding UI: Add-create forms on Vendors/Budgets/Inventory + an Onboarding readiness tab in the Operations Console (f0055c5).
+- Deliverables: ProcurementOps suite 162 tests (+11 onboarding); boundary green; frontend 19 tests + tsc + build green. Verified: provisioning persists across a local-JSON repo reload; readiness flips to ready; standalone creates auto-id (VEND-004).
+
 ### Later Phase - Deployment + Audit Packaging
 
 - Status: Not started
@@ -289,8 +301,8 @@
 
 ## Active Phase
 
-Phase 34 - Gemini + Google ADK Procurement Operations Agent (completed 2026-06-04)
+Phase 35 - Onboarding (First-Customer Setup) (completed 2026-06-05)
 
 ## Next Phase
 
-Phase 35 - Onboarding (the user is the first customer). Cloud Run deployment + demo video remain the final hackathon-submission steps.
+Cloud Run deployment + demo video — the final hackathon-submission steps. (Submission target Mon 2026-06-08; deadline Thu 2026-06-11.)

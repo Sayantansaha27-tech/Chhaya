@@ -222,3 +222,9 @@ The agent has **no hardcoded workflows and no event-driven scenarios**: its pers
 Boundary: `business_systems/procurementops/agent/` imports only the ProcurementOps MCP connector, ADK, google-genai, and `shared/*`; it must not import the ProcurementOps backend app or Agent BlackBox.
 
 Gemini credentials are the project's existing ones — `ensure_gemini_env()` mirrors `GEMINI_API_KEY`→`GOOGLE_API_KEY` for ADK API-key mode, or uses Vertex (`GOOGLE_GENAI_USE_VERTEXAI=TRUE` + `GOOGLE_CLOUD_PROJECT`/`GCP_PROJECT_ID`, the repo's live setup). No parallel Gemini auth story.
+
+## Phase 35 Onboarding Constraint (DEC-119)
+
+A new operator builds their procurement world by creating entities **through the governed ProcurementOps API** (`create_vendor` / `create_budget` / `create_inventory_item`, `provision_organization`) — never by editing seed files. So provisioned data obeys the same persistence (all three backends, `proc_*` collections), validation, and RBAC as everything else; there is no privileged seed path. Provisioning is idempotent (skip existing id/sku) so it is safe to re-run. New vendors default to `pending_review` so the approve-before-use governance flow stays intact.
+
+Roles/keys are **issued** (`scripts/onboard.py` → an `.env` block of `CHHAYA_API_KEY` / `CHHAYA_API_KEYS` / `CHHAYA_MCP_API_KEY`), not minted at runtime — auth is environment-based. The agent must run under its own distinct role-scoped key (`CHHAYA_MCP_API_KEY`), so segregation of duties applies to the agent too.

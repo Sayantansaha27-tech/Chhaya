@@ -7,9 +7,9 @@ It is not production app memory, not MongoDB memory, not a user-facing feature, 
 ## Current Phase
 
 - Product: Agent BlackBox (with ProcurementOps as the governed business system)
-- Phase: Phase 34 - Gemini + Google ADK Procurement Operations Agent (completed 2026-06-04)
-- App code status: ProcurementOps is a usable end-to-end procurement system exposed as ~51 governed MCP tools, and an autonomous Gemini + Google ADK agent (`business_systems/procurementops/agent/`) now operates it through those tools — observe, plan, act, remediate-on-block, retry — with no hardcoded workflows. Because it acts only through the MCP tools, auth + RBAC + Agent BlackBox governance apply to everything it does. Live-verified end-to-end. See `current_state.md` / `phase_registry.md` for authoritative status.
-- Next phase: Phase 35 - Onboarding (the user is the first customer); then Cloud Run deployment + demo video
+- Phase: Phase 35 - Onboarding (First-Customer Setup) (completed 2026-06-05)
+- App code status: A new operator (first customer — a store owner) can stand up their own procurement world without editing seed files: create endpoints for vendors/budgets/inventory across all backends, one idempotent `POST /onboarding/provision`, a `GET /onboarding/status` readiness checklist, Operations Console Add-create forms + an Onboarding tab, and `make onboard` to issue role-scoped keys (including the agent's own `CHHAYA_MCP_API_KEY`). Everything goes through the governed API, so persistence/validation/RBAC apply uniformly. This sits on top of the usable procure-to-pay system (Phase 32), the ~51 governed MCP tools (Phase 33), and the Gemini + ADK agent (Phase 34). See `current_state.md` / `phase_registry.md`.
+- Next phase: Cloud Run deployment + demo video (final hackathon-submission steps)
 
 ## Product Boundary
 

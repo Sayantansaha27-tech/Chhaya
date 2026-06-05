@@ -527,3 +527,17 @@ Canonical ADK agent name (`AGENT_NAME`, `business_systems/procurementops/agent/c
 ### PROCUREMENT_AGENT_MODEL
 
 Canonical environment variable to override the agent's Gemini model; falls back to `GEMINI_MODEL`, then `gemini-3.1-pro-preview` (matching the intelligence layer's default). The agent's Gemini auth is the project's existing `GEMINI_API_KEY` / Vertex config (mirrored to `GOOGLE_API_KEY` for ADK by `ensure_gemini_env()`).
+
+## Phase 35 Onboarding Entities
+
+### provision_organization / onboarding_status
+
+Canonical onboarding repository operations (DEC-119). `provision_organization` is idempotent (skips existing id/sku); `onboarding_status` returns the readiness checklist. Exposed as `POST /procurementops/onboarding/provision` (admin) and `GET /procurementops/onboarding/status`.
+
+### CHHAYA_MCP_API_KEY (agent identity)
+
+Issued by `scripts/onboard.py` as a distinct, role-scoped key for the agent (default role `procurement_officer`; `--agent-role requester` for tighter SoD). The agent's MCP layer resolves it first (`resolve_mcp_api_key()`), so the agent operates under its own auditable identity — see also the Phase 33 entry for this var. `make onboard` also emits the superkey (`CHHAYA_API_KEY`) and per-role `CHHAYA_API_KEYS`.
+
+### make onboard
+
+Canonical entry point (`scripts/onboard.py`) for issuing the operator's key set and printing setup steps. Not a runtime key store — it emits an `.env` block to paste (DEC-119).

@@ -1700,3 +1700,29 @@ All under `business_systems/procurementops/agent/`. The package imports only the
 - Status: Implemented for Phase 34
 - File: `business_systems/procurementops/agent/config.py`
 - Purpose: Resolves the agent's Gemini model (`PROCUREMENT_AGENT_MODEL` → `GEMINI_MODEL` → `gemini-3.1-pro-preview`) and `ensure_gemini_env()` mirrors the project's `GEMINI_API_KEY`→`GOOGLE_API_KEY` for ADK API-key mode, or validates Vertex (`GOOGLE_GENAI_USE_VERTEXAI` + project). The repo's live setup is Vertex.
+
+## Phase 35 Onboarding Components
+
+### OnboardingEntityCreates
+
+- Status: Implemented for Phase 35 (35.1; DEC-119)
+- File: `repository.py` (`create_vendor`, `create_budget`, `create_inventory_item`, `_next_seq_id`); persist wrappers in `local_json_repository.py` + `mongo_repository.py`
+- Purpose: Create the foundational entities a new operator needs, through the governed API (so persistence + validation apply in every backend; reuses the `proc_*` Mongo collections). New vendors default to `pending_review`; delete-safe `VEND-/BUD-/ITEM-` id generation. Routes `POST /vendors|/budgets|/inventory` (role-gated).
+
+### OnboardingProvisioning
+
+- Status: Implemented for Phase 35 (35.2; DEC-119)
+- File: `repository.py` (`provision_organization`, `onboarding_status`); routes `POST /onboarding/provision` (admin), `GET /onboarding/status`
+- Purpose: One idempotent call to stand up a whole world (vendors/budgets/inventory), skipping entries whose explicit id/sku already exists; plus a readiness checklist (has_vendors / approved_vendor / budget / inventory / policies) + counts + next_steps.
+
+### OnboardingKeys (CLI)
+
+- Status: Implemented for Phase 35 (35.3; DEC-119)
+- File: `scripts/onboard.py` (Makefile `onboard`); helpers `shared/auth.new_api_key()` + `format_role_keys()`
+- Purpose: Issue a fresh, consistent key set — superkey + one key per role + a distinct role-scoped agent key — and emit the `.env` block (`CHHAYA_API_KEY` / `CHHAYA_API_KEYS` / `CHHAYA_MCP_API_KEY`). Resolves the Q36 residual: the agent runs under its own auditable identity. `--sample-world` prints a provision payload.
+
+### OnboardingView (frontend)
+
+- Status: Implemented for Phase 35 (35.4)
+- File: `frontend/components/procurementops/OperationsConsole.tsx`
+- Purpose: Add-create forms on the Vendors/Budgets/Inventory tabs (POST the new create routes) and an Onboarding readiness tab (`kind: "onboarding"`, `OnboardingView`) rendering the checklist + counts + next-steps from `GET /onboarding/status`.

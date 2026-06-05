@@ -1,9 +1,9 @@
 {
-  "version": 34,
-  "updated_at": "2026-06-04",
+  "version": 35,
+  "updated_at": "2026-06-05",
   "project": "Agent BlackBox",
-  "phase": "Phase 34 - Gemini + Google ADK Procurement Operations Agent",
-  "description": "Graph updated for Phase 34: an autonomous procurement-operations agent (Gemini via Google ADK, business_systems/procurementops/agent/) operates ProcurementOps through the governed MCP tools (Phase 33) — observe, plan, act, remediate-on-block, retry — with no hardcoded workflows (DEC-118). It acts only through the MCP tools, so auth + RBAC + Agent BlackBox governance apply to everything it does and every action lands on the agent timeline/case-story. A persona is its only program. Boundary preserved (agent/ imports only the MCP connector + ADK + google-genai + shared/*). Live-verified end-to-end (Gemini Vertex -> ADK -> MCP tools -> governed API -> live state).",
+  "phase": "Phase 35 - Onboarding (First-Customer Setup)",
+  "description": "Graph updated for Phase 35: a new operator (first customer — a store owner) stands up their own procurement world without editing seed files (DEC-119). Foundational create endpoints (vendors/budgets/inventory) wired across all three backends, one idempotent POST /onboarding/provision, and GET /onboarding/status readiness; scripts/onboard.py issues role-scoped keys including a distinct agent identity (CHHAYA_MCP_API_KEY), resolving the Phase 33/34 residual. Operations Console gains Add-create forms + an Onboarding tab. Everything goes through the governed API, so persistence/validation/RBAC apply uniformly.",
   "nodes": [
     {
       "id": "product_agent_blackbox",
@@ -3697,6 +3697,66 @@
       "id": "decision_dec_118",
       "type": "decision",
       "name": "DEC-118 Agent is a persona over governed tools"
+    },
+    {
+      "id": "phase_35_onboarding_first_customer_setup",
+      "type": "phase",
+      "name": "Phase 35 - Onboarding (First-Customer Setup)"
+    },
+    {
+      "id": "component_onboarding_entity_creates",
+      "type": "component",
+      "name": "OnboardingEntityCreates"
+    },
+    {
+      "id": "component_onboarding_provisioning",
+      "type": "component",
+      "name": "OnboardingProvisioning"
+    },
+    {
+      "id": "component_onboarding_keys_cli",
+      "type": "component",
+      "name": "OnboardingKeys (CLI)"
+    },
+    {
+      "id": "component_onboarding_view",
+      "type": "component",
+      "name": "OnboardingView (frontend)"
+    },
+    {
+      "id": "api_procurementops_onboarding_provision",
+      "type": "api",
+      "name": "POST /procurementops/onboarding/provision"
+    },
+    {
+      "id": "api_procurementops_onboarding_status",
+      "type": "api",
+      "name": "GET /procurementops/onboarding/status"
+    },
+    {
+      "id": "api_procurementops_create_vendor",
+      "type": "api",
+      "name": "POST /procurementops/vendors"
+    },
+    {
+      "id": "api_procurementops_create_budget",
+      "type": "api",
+      "name": "POST /procurementops/budgets"
+    },
+    {
+      "id": "api_procurementops_create_inventory",
+      "type": "api",
+      "name": "POST /procurementops/inventory"
+    },
+    {
+      "id": "entity_chhaya_mcp_api_key_agent",
+      "type": "entity",
+      "name": "CHHAYA_MCP_API_KEY (agent identity)"
+    },
+    {
+      "id": "decision_dec_119",
+      "type": "decision",
+      "name": "DEC-119 Onboarding via governed API; keys issued not minted"
     }
   ],
   "edges": [
@@ -8003,6 +8063,116 @@
     {
       "from": "decision_dec_118",
       "to": "component_procurementops_agent",
+      "relationship": "governs"
+    },
+    {
+      "from": "phase_35_onboarding_first_customer_setup",
+      "to": "component_onboarding_entity_creates",
+      "relationship": "introduces"
+    },
+    {
+      "from": "phase_35_onboarding_first_customer_setup",
+      "to": "component_onboarding_provisioning",
+      "relationship": "introduces"
+    },
+    {
+      "from": "phase_35_onboarding_first_customer_setup",
+      "to": "component_onboarding_keys_cli",
+      "relationship": "introduces"
+    },
+    {
+      "from": "phase_35_onboarding_first_customer_setup",
+      "to": "component_onboarding_view",
+      "relationship": "introduces"
+    },
+    {
+      "from": "phase_35_onboarding_first_customer_setup",
+      "to": "api_procurementops_onboarding_provision",
+      "relationship": "introduces"
+    },
+    {
+      "from": "phase_35_onboarding_first_customer_setup",
+      "to": "api_procurementops_onboarding_status",
+      "relationship": "introduces"
+    },
+    {
+      "from": "phase_35_onboarding_first_customer_setup",
+      "to": "api_procurementops_create_vendor",
+      "relationship": "introduces"
+    },
+    {
+      "from": "phase_35_onboarding_first_customer_setup",
+      "to": "api_procurementops_create_budget",
+      "relationship": "introduces"
+    },
+    {
+      "from": "phase_35_onboarding_first_customer_setup",
+      "to": "api_procurementops_create_inventory",
+      "relationship": "introduces"
+    },
+    {
+      "from": "phase_35_onboarding_first_customer_setup",
+      "to": "entity_chhaya_mcp_api_key_agent",
+      "relationship": "introduces"
+    },
+    {
+      "from": "phase_35_onboarding_first_customer_setup",
+      "to": "decision_dec_119",
+      "relationship": "introduces"
+    },
+    {
+      "from": "api_procurementops_create_vendor",
+      "to": "component_onboarding_entity_creates",
+      "relationship": "exposes"
+    },
+    {
+      "from": "api_procurementops_create_budget",
+      "to": "component_onboarding_entity_creates",
+      "relationship": "exposes"
+    },
+    {
+      "from": "api_procurementops_create_inventory",
+      "to": "component_onboarding_entity_creates",
+      "relationship": "exposes"
+    },
+    {
+      "from": "api_procurementops_onboarding_provision",
+      "to": "component_onboarding_provisioning",
+      "relationship": "exposes"
+    },
+    {
+      "from": "api_procurementops_onboarding_status",
+      "to": "component_onboarding_provisioning",
+      "relationship": "exposes"
+    },
+    {
+      "from": "component_onboarding_provisioning",
+      "to": "component_onboarding_entity_creates",
+      "relationship": "uses"
+    },
+    {
+      "from": "component_onboarding_view",
+      "to": "api_procurementops_onboarding_status",
+      "relationship": "consumes"
+    },
+    {
+      "from": "component_onboarding_keys_cli",
+      "to": "entity_chhaya_mcp_api_key_agent",
+      "relationship": "issues"
+    },
+    {
+      "from": "entity_chhaya_mcp_api_key_agent",
+      "to": "component_procurementops_agent",
+      "relationship": "scopes_identity_of"
+    },
+    {
+      "from": "decision_dec_119",
+      "to": "component_onboarding_provisioning",
+      "relationship": "governs"
+    },
+    {
+      "from": "decision_dec_119",
+      "to": "component_onboarding_keys_cli",
       "relationship": "governs"
     }
   ]

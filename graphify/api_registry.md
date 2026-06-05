@@ -912,6 +912,35 @@ All under the ProcurementOps service (`:8010`, prefix `/procurementops`). Mutati
 - Status: Implemented for Phase 32 (32.1)
 - Purpose: Send a submitted purchase request back for revision (`submitted`→`needs_review`); `submit` now accepts `draft` OR `needs_review`. Role-gated to approver roles.
 
+## Phase 35 Routes - Onboarding (Foundational Creates + Provisioning)
+
+Under the ProcurementOps service (`:8010`, prefix `/procurementops`). Let a new operator build their world without editing seed files (DEC-119).
+
+### POST /procurementops/vendors (PROCUREMENT_OFFICER | ADMIN)
+
+- Status: Implemented for Phase 35 (35.1)
+- Purpose: Create a vendor. Request: `VendorCreateRequest` (`vendor_name` required; `vendor_id` optional → auto `VEND-00N`; defaults to `pending_review`). Response: `Vendor`.
+
+### POST /procurementops/budgets (BUDGET_OWNER | ADMIN)
+
+- Status: Implemented for Phase 35 (35.1)
+- Purpose: Create a budget (available = allocated). Request: `BudgetCreateRequest` (`department_id`, `category`, `allocated_amount`; optional `budget_id`). Response: `Budget`.
+
+### POST /procurementops/inventory (PROCUREMENT_OFFICER | ADMIN)
+
+- Status: Implemented for Phase 35 (35.1)
+- Purpose: Create an inventory SKU. Request: `InventoryItemCreateRequest` (`name`, `category`; optional `sku`). Response: `InventoryItem`.
+
+### POST /procurementops/onboarding/provision (ADMIN)
+
+- Status: Implemented for Phase 35 (35.2)
+- Purpose: Stand up a whole world in one idempotent call. Request: `OnboardingProvisionRequest` (`organization`, `vendors[]`, `budgets[]`, `inventory_items[]`). Skips entries whose explicit id/sku already exists. Response: `{organization, created{}, skipped{}, status{}}`.
+
+### GET /procurementops/onboarding/status
+
+- Status: Implemented for Phase 35 (35.2)
+- Purpose: Readiness checklist (`has_vendors`, `has_approved_vendor`, `has_budget`, `has_inventory`, `has_policies`), `counts`, and `next_steps`. Open (read).
+
 ## Phase 33 MCP Tool Surface (ProcurementOps)
 
 Not new HTTP routes — a Model Context Protocol surface for agents. The MCP server (`business_systems/procurementops/mcp/server.py`, FastMCP) exposes ~51 tools, each a thin proxy to one of the ProcurementOps routes above, so auth + RBAC + Agent BlackBox governance apply unchanged (DEC-117).

@@ -1866,3 +1866,9 @@ All in `business_systems/procurementops/backend/app/models.py` (status enums alo
 
 - Status: Implemented for Phase 32
 - `GoodsReceiptStatus`, `InvoiceStatus`, `PaymentStatus`, `RFQStatus`, `QuotationStatus` — added to `models.py` alongside the existing ProcurementOps enums.
+
+## Phase 35 Onboarding Request Schemas
+
+- Status: Implemented for Phase 35 (DEC-119)
+- File: `business_systems/procurementops/backend/app/schemas.py`
+- No new persisted models (they create the existing `Vendor` / `Budget` / `InventoryItem`). New request schemas: `VendorCreateRequest` (`vendor_name` required; optional `vendor_id`; `vendor_status` defaults `pending_review`), `BudgetCreateRequest` (`department_id`, `category`, `allocated_amount`; optional `budget_id`), `InventoryItemCreateRequest` (`name`, `category`; optional `sku`), and `OnboardingProvisionRequest` (`organization`, `vendors[]`, `budgets[]`, `inventory_items[]`).
