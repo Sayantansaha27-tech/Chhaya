@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import logging
 from datetime import datetime, timezone
 from typing import Any
+
+from pymongo.errors import PyMongoError
 
 from shared.mongodb.client import get_mongo_database
 from shared.mongodb.health import mongodb_status
@@ -66,15 +69,35 @@ COLLECTIONS: dict[str, tuple[str, str, Any]] = {
 }
 
 
+_LOG = logging.getLogger(__name__)
+
+
 class MongoProcurementOpsRepository(ProcurementOpsRepository):
     storage_mode = "mongodb"
 
     def __init__(self, db=None) -> None:
         self.db = db if db is not None else get_mongo_database()
-        ensure_procurementops_indexes(self.db)
-        ensure_agent_memory_indexes(self.db)
-        self._seed_if_empty()
-        loaded = self._load_all()
+        self.degraded = False
+        try:
+            ensure_procurementops_indexes(self.db)
+            ensure_agent_memory_indexes(self.db)
+            self._seed_if_empty()
+            loaded = self._load_all()
+            metadata = self.db["proc_metadata"].find_one({"metadata_id": "repository_state"}) or {}
+        except PyMongoError as exc:
+            # MongoDB unreachable at startup (e.g. Atlas IP allowlist). Boot in a
+            # degraded, in-memory seed-data mode instead of crashing the service —
+            # reads work; writes will not persist until Mongo is reachable again.
+            _LOG.warning(
+                "ProcurementOps MongoDB unreachable at startup (%s). Booting in DEGRADED mode "
+                "with seed data; writes will not persist until Mongo is reachable. "
+                "Check the Atlas IP allowlist. Detail: %s",
+                type(exc).__name__,
+                str(exc)[:140],
+            )
+            self.degraded = True
+            super().__init__()
+            return
         super().__init__(
             vendors=tuple(loaded["vendors"]),
             purchase_requests=tuple(loaded["purchase_requests"]),
@@ -98,7 +121,6 @@ class MongoProcurementOpsRepository(ProcurementOpsRepository):
         self._readiness_assessments = list(loaded["readiness_assessments"])
         self._remediation_plans = list(loaded["remediation_plans"])
         self._agent_activity_events = list(loaded["agent_activity_events"])
-        metadata = self.db["proc_metadata"].find_one({"metadata_id": "repository_state"}) or {}
         self.id_generator.restore(metadata.get("id_counters", {}))
 
     def persist_all(self, reason: str) -> None:
