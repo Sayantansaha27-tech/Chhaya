@@ -6,6 +6,15 @@ Agent BlackBox is a governance runtime and command center for action-taking AI a
 
 Agent BlackBox is not a refund app, ERP, CRM, payment processor, scenario runner, or business workflow engine. Business systems connect through the Integration SDK or public APIs.
 
+## Live Demo
+
+- **Hosted console:** https://chhaya-console-159833773363.asia-south1.run.app
+- **Agent Console (main demo):** [`/procurementops/agent`](https://chhaya-console-159833773363.asia-south1.run.app/procurementops/agent) — give the Gemini agent a task and watch it act through governed MCP tools: *attempt → BLOCKED (403, segregation of duties) → remediate → commit*, with a live audit trace.
+- **Governance Console:** [`/procurementops`](https://chhaya-console-159833773363.asia-south1.run.app/procurementops) — the BLOCK → remediate → ALLOW flow, with MongoDB Atlas Vector Search retrieving similar past cases and a read-only Gemini explanation.
+- **Operations Console:** [`/procurementops/ops`](https://chhaya-console-159833773363.asia-south1.run.app/procurementops/ops) — the full procure-to-pay system the agent operates.
+
+**Architecture.** A Gemini (3.1 Pro) + Google ADK agent acts **only** through ~51 governed Model Context Protocol (MCP) tools — no privileged path. Agent BlackBox evaluates every spend commitment before it executes; authentication, role-based access control (segregation of duties), and governance apply to every call. MongoDB Atlas is the agent's semantic memory via Atlas Vector Search, and Gemini explains decisions grounded in it. Shipped as four Google Cloud Run services (FastAPI backends + a Next.js console). *Agents act. Agent BlackBox decides. MongoDB remembers. Gemini explains.*
+
 ## Current Platform
 
 - Generic core runtime for agent episodes, tool attempts, context snapshots, policies, risk signals, failure findings, safety controls, replay verification requests, and CoreGovernancePackage artifacts.
