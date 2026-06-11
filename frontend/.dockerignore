@@ -1,0 +1,7 @@
+node_modules/
+.next/
+# .env.local must never reach the image build — it would override .env.production
+# with localhost URLs at `next build` time.
+.env.local
+tests/
+tsconfig.tsbuildinfo

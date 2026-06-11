@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
@@ -25,9 +26,16 @@ app = FastAPI(title="Agent BlackBox API", version="0.1.0")
 # Auth is added before CORS so CORS stays the outermost middleware — a 401 from the
 # auth gate still carries CORS headers, so the browser surfaces the real error.
 app.add_middleware(ApiKeyAuthMiddleware, exempt_paths=frozenset({"/core/health"}))
+# CORS_ALLOW_ORIGINS extends (never replaces) the local dev origins, so the deployed
+# console origin can be granted via env without code changes.
+_extra_origins = [
+    origin.strip()
+    for origin in os.environ.get("CORS_ALLOW_ORIGINS", "").split(",")
+    if origin.strip()
+]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000", *_extra_origins],
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],

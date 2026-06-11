@@ -294,15 +294,27 @@
   - 35.4 Onboarding UI: Add-create forms on Vendors/Budgets/Inventory + an Onboarding readiness tab in the Operations Console (f0055c5).
 - Deliverables: ProcurementOps suite 162 tests (+11 onboarding); boundary green; frontend 19 tests + tsc + build green. Verified: provisioning persists across a local-JSON repo reload; readiness flips to ready; standalone creates auto-id (VEND-004).
 
-### Later Phase - Deployment + Audit Packaging
+### Phase 36 - Cloud Run Deployment
 
-- Status: Not started
-- Goal: Prepare Cloud Run deployment, audit packaging, and the final hackathon story.
+- Status: Completed
+- Started: 2026-06-11
+- Completed: 2026-06-11
+- Goal: Deploy the full system (both FastAPI services + the Next.js console) to Google Cloud Run so the hackathon submission has a hosted URL, with the existing MongoDB Atlas cluster + Vertex Gemini as the live backends.
+- Implemented:
+  - CORS made env-extendable: `CORS_ALLOW_ORIGINS` (comma-separated) extends — never replaces — the localhost dev origins in both `backend/app/api/main.py` and `business_systems/procurementops/backend/app/main.py`, so the deployed console origin is granted via env with no code fork.
+  - Root `Dockerfile` (python:3.14-slim) shared by both backend services — the ProcurementOps Cloud Run service overrides the container command (`uvicorn business_systems...main:app`). `frontend/Dockerfile` (node:20-alpine, multi-stage) uses Next.js `output: "standalone"`; `NEXT_PUBLIC_*` values are baked at build time from a git-ignored `frontend/.env.production` (uploaded via `frontend/.gcloudignore`, which must not ignore it).
+  - Cloud Run services (project `devpost-hackathon-496211`, region `asia-south1`, `--allow-unauthenticated`, env via `--env-vars-file`): `agent-blackbox` (1Gi), `procurementops` (1Gi, `AGENT_BLACKBOX_BASE_URL` → the agent-blackbox URL), `chhaya-console` (512Mi). Default compute service account granted `roles/aiplatform.user` for Vertex Gemini.
+- Deployed URLs:
+  - Agent BlackBox: https://agent-blackbox-159833773363.asia-south1.run.app
+  - ProcurementOps: https://procurementops-159833773363.asia-south1.run.app
+  - Console: https://chhaya-console-159833773363.asia-south1.run.app
+- Verified live on the deployed stack: health + Mongo Atlas connected on both services; CLI proof (reset → register → attempt `PREQ-002` → ABB `block_or_require_controls` → orchestrate-remediation → `remediation_applied_and_governed_allowed`, can_execute true); `/intelligence/similar-cases` (3 Atlas Vector Search hits) + `/intelligence/explain-case` (`generated`, gemini-3.1-pro-preview); browser click-through of the Governance Console demo (all 5 stages) and Operations Console dashboard; CORS preflight green for the console origin.
+- Operational notes: first Gemini call in a fresh Cloud Run instance can fail/timeout once (cold start) — warm up before demoing; keep the Atlas IP allowlist at 0.0.0.0/0 during judging because Cloud Run egress IPs are dynamic.
 
 ## Active Phase
 
-Phase 35 - Onboarding (First-Customer Setup) (completed 2026-06-05)
+Phase 36 - Cloud Run Deployment (completed 2026-06-11)
 
 ## Next Phase
 
-Cloud Run deployment + demo video — the final hackathon-submission steps. (Submission target Mon 2026-06-08; deadline Thu 2026-06-11.)
+Demo video (≤3 min) + Devpost submission write-up — due Thu 2026-06-11, 2:00pm PDT.

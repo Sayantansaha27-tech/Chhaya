@@ -1,0 +1,8 @@
+# Upload ignore list for `gcloud run deploy --source frontend`.
+# NOTE: .env.production is intentionally NOT ignored — it carries the
+# NEXT_PUBLIC_* values that `next build` bakes into the bundle.
+node_modules/
+.next/
+.env.local
+tests/
+tsconfig.tsbuildinfo

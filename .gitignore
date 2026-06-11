@@ -38,3 +38,4 @@ graphify-out/
 # Generated runtime artifacts (keep .gitkeep placeholders)
 business_systems/procurementops/storage/e2e_runs/*.json
 business_systems/procurementops/storage/state/*.json
+.env.production
