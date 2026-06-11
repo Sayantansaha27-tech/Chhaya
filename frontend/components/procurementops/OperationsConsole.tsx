@@ -392,6 +392,10 @@ export function OperationsConsole() {
               <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" /> Command Center
             </Link>
             <span aria-hidden="true">·</span>
+            <Link href="/procurementops/agent" className="inline-flex items-center gap-1.5 hover:text-frost">
+              Agent Console
+            </Link>
+            <span aria-hidden="true">·</span>
             <Link href="/procurementops" className="inline-flex items-center gap-1.5 hover:text-frost">
               <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5" /> Governance Console
             </Link>

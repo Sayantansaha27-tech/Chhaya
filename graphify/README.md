@@ -7,9 +7,9 @@ It is not production app memory, not MongoDB memory, not a user-facing feature, 
 ## Current Phase
 
 - Product: Agent BlackBox (with ProcurementOps as the governed business system)
-- Phase: Phase 36 - Cloud Run Deployment (completed 2026-06-11)
+- Phase: Phase 37 - Agent Console — the agentic layer as the main feature (completed 2026-06-11)
 - App code status: A new operator (first customer — a store owner) can stand up their own procurement world without editing seed files: create endpoints for vendors/budgets/inventory across all backends, one idempotent `POST /onboarding/provision`, a `GET /onboarding/status` readiness checklist, Operations Console Add-create forms + an Onboarding tab, and `make onboard` to issue role-scoped keys (including the agent's own `CHHAYA_MCP_API_KEY`). Everything goes through the governed API, so persistence/validation/RBAC apply uniformly. This sits on top of the usable procure-to-pay system (Phase 32), the ~51 governed MCP tools (Phase 33), and the Gemini + ADK agent (Phase 34). See `current_state.md` / `phase_registry.md`.
-- Next phase: Demo video + Devpost submission (due Thu 2026-06-11, 2:00pm PDT). Deployed URLs: console https://chhaya-console-159833773363.asia-south1.run.app · ProcurementOps https://procurementops-159833773363.asia-south1.run.app · Agent BlackBox https://agent-blackbox-159833773363.asia-south1.run.app
+- Next phase: Demo video (lead with the Agent Console) + Devpost submission (due Thu 2026-06-11, 2:00pm PDT). Deployed URLs: console https://chhaya-console-159833773363.asia-south1.run.app (Agent Console at /procurementops/agent) · agent service https://procurement-agent-159833773363.asia-south1.run.app · ProcurementOps https://procurementops-159833773363.asia-south1.run.app · Agent BlackBox https://agent-blackbox-159833773363.asia-south1.run.app
 
 ## Product Boundary
 

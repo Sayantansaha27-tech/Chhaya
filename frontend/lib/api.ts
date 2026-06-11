@@ -247,6 +247,57 @@ export function explainCase(objectId: string): Promise<IntelligenceArtifact> {
   });
 }
 
+// --- Agent Console: the Gemini + ADK procurement agent service (default :8030) ---
+
+export function getAgentApiBaseUrl(): string {
+  return (process.env.NEXT_PUBLIC_AGENT_API_BASE_URL || "http://localhost:8030").replace(/\/$/, "");
+}
+
+function requestAgentJson<T>(path: string, init?: RequestInit): Promise<T> {
+  return requestJsonAt<T>(getAgentApiBaseUrl(), path, init);
+}
+
+export type AgentHealth = {
+  status: string;
+  service: string;
+  gemini_configured: boolean;
+  model: string;
+  procurementops_base_url: string;
+};
+
+export type AgentTraceEntry = {
+  type: "tool_call" | "tool_result" | "final_text";
+  name?: string;
+  args?: Record<string, unknown>;
+  ok?: boolean;
+  blocked?: boolean;
+  status?: number | null;
+  error?: unknown;
+  summary?: string;
+  text?: string;
+};
+
+export type AgentRunResponse = {
+  task: string;
+  final_text: string;
+  tool_calls: { name: string; args: Record<string, unknown> }[];
+  trace: AgentTraceEntry[];
+  event_count: number;
+  blocked_count: number;
+  duration_seconds: number;
+};
+
+export function getAgentHealth(): Promise<AgentHealth> {
+  return requestAgentJson<AgentHealth>("/agent/health");
+}
+
+export function runAgentTask(task: string): Promise<AgentRunResponse> {
+  return requestAgentJson<AgentRunResponse>("/agent/run", {
+    method: "POST",
+    body: JSON.stringify({ task })
+  });
+}
+
 // --- ProcurementOps Operations Console: generic list/get/action helpers (:8010) ---
 
 export type OpsListResponse = { count: number; items: Record<string, unknown>[] };

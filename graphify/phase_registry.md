@@ -311,10 +311,23 @@
 - Verified live on the deployed stack: health + Mongo Atlas connected on both services; CLI proof (reset → register → attempt `PREQ-002` → ABB `block_or_require_controls` → orchestrate-remediation → `remediation_applied_and_governed_allowed`, can_execute true); `/intelligence/similar-cases` (3 Atlas Vector Search hits) + `/intelligence/explain-case` (`generated`, gemini-3.1-pro-preview); browser click-through of the Governance Console demo (all 5 stages) and Operations Console dashboard; CORS preflight green for the console origin.
 - Operational notes: first Gemini call in a fresh Cloud Run instance can fail/timeout once (cold start) — warm up before demoing; keep the Atlas IP allowlist at 0.0.0.0/0 during judging because Cloud Run egress IPs are dynamic.
 
+### Phase 37 - Agent Console (Agentic Layer As The Main Feature)
+
+- Status: Completed
+- Started: 2026-06-11
+- Completed: 2026-06-11
+- Goal: Make the Gemini + ADK agent the product's primary, judge-visible demo surface (DEC-120) — give the agent a task in the hosted UI and watch it observe → plan → act through governed tools, get blocked, remediate, and commit.
+- Implemented:
+  - Runner upgrade (`agent/runner.py`): captures tool **results** (not just calls) into an ordered `trace`; unwraps ADK's MCP `CallToolResult` envelope; classifies governance refusals as blocked — HTTP 403 (RBAC / control gate) AND 200-payload blocks (`can_execute: false` / `*_blocked` outcome).
+  - Agent HTTP service (`agent/service.py`, `make agent-service-run`, :8030): `POST /agent/run` (API-key gated) + `GET /agent/health`; optional in-container MCP spawn (`AGENT_SPAWN_MCP=true`); CORS env pattern shared with the other apps.
+  - Agent Console UI (`/procurementops/agent`, `AgentConsole.tsx`): task input + suggested tasks (ops check / restock / governed PO commit / sourcing), live trace with BLOCKED·403 badges and error details, agent report panel; cross-linked from Command Center top bar (primary CTA), Governance Console, and Operations Console.
+  - 4th Cloud Run service `procurement-agent` → https://procurement-agent-159833773363.asia-south1.run.app (Vertex Gemini, in-container MCP → deployed ProcurementOps, timeout 600s); console rebuilt with `NEXT_PUBLIC_AGENT_API_BASE_URL`.
+- Verified: ProcurementOps suite 176 (13 new agent-service tests), backend 211, frontend 21 (+2 AgentConsole) + tsc + build, boundary green. Live local + cloud: agent ran "commit a governed PO for PREQ-002" — trace shows `attempt_create_purchase_order` → **BLOCKED · 403 forbidden_role (segregation of duties)** → case-story/readiness inspection → `orchestrate_remediation` → governed submit + approve, with an accurate agent report. Deployed console ran a cloud agent task end-to-end (2 tool calls, 10.5s).
+
 ## Active Phase
 
-Phase 36 - Cloud Run Deployment (completed 2026-06-11)
+Phase 37 - Agent Console (completed 2026-06-11)
 
 ## Next Phase
 
-Demo video (≤3 min) + Devpost submission write-up — due Thu 2026-06-11, 2:00pm PDT.
+Demo video (≤3 min, lead with the Agent Console) + Devpost submission write-up — due Thu 2026-06-11, 2:00pm PDT.

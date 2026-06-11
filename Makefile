@@ -61,6 +61,12 @@ procurement-agent:
 onboard:
 	$(PYTHON) -m scripts.onboard $(ARGS)
 
+# Agent Console backend: HTTP service around the Gemini + ADK agent (:8030).
+# Needs ProcurementOps (:8010) + the MCP server (:8020) running, or set
+# AGENT_SPAWN_MCP=true to have the service spawn the MCP server itself.
+agent-service-run:
+	$(PYTHON) -m uvicorn business_systems.procurementops.agent.service:app --port 8030 --env-file $(ENV_FILE)
+
 frontend-test:
 	cd frontend && npm run typecheck && npm test && npm run build
 
